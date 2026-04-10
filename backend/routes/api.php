@@ -1,0 +1,168 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\GoogleOAuthController;
+use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\ProductController;
+use App\Http\Controllers\Api\V1\CartController;
+use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\ProductReviewController;
+use App\Http\Controllers\Api\V1\CommissionController;
+use App\Http\Controllers\Api\V1\ConversationController;
+use App\Http\Controllers\Api\V1\MessageController;
+use App\Http\Controllers\Api\V1\WalletController;
+use App\Http\Controllers\Api\V1\PaymentController;
+use App\Http\Controllers\Api\V1\RefundController;
+use App\Http\Controllers\Api\V1\ChatbotController;
+use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\ArtistProfileController;
+use App\Http\Controllers\Api\V1\StubController;
+
+/*
+|--------------------------------------------------------------------------
+| API Routes — /api/v1/
+|--------------------------------------------------------------------------
+*/
+
+// ── Auth (public) ─────────────────────────────────────────────────────────
+Route::prefix('auth')->group(function () {
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+    Route::get('google/redirect', [GoogleOAuthController::class, 'redirect']);
+    Route::get('google/callback', [GoogleOAuthController::class, 'callback']);
+});
+
+// ── Public routes ──────────────────────────────────────────────────────────
+Route::get('categories', [CategoryController::class, 'index']);
+Route::get('categories/{category}', [CategoryController::class, 'show']);
+Route::get('products', [ProductController::class, 'index']);
+Route::get('products/{product}', [ProductController::class, 'show']);
+Route::get('products/{product}/reviews', [ProductReviewController::class, 'index']);
+Route::get('artists/{username}', [ArtistProfileController::class, 'show']);
+
+// ── Authenticated routes ───────────────────────────────────────────────────
+Route::middleware('auth:sanctum')->group(function () {
+
+    // Auth
+    Route::post('auth/logout', [AuthController::class, 'logout']);
+    Route::get('auth/user', [AuthController::class, 'user']);
+
+    // Products (artist-owned)
+    Route::post('products', [ProductController::class, 'store']);
+    Route::put('products/{product}', [ProductController::class, 'update']);
+    Route::delete('products/{product}', [ProductController::class, 'destroy']);
+    Route::post('products/{product}/images', [ProductController::class, 'uploadImages']);
+    Route::delete('products/{product}/images/{image}', [ProductController::class, 'deleteImage']);
+
+    // Product reviews (verified buyer)
+    Route::post('products/{product}/reviews', [ProductReviewController::class, 'store']);
+
+    // Cart
+    Route::get('cart', [CartController::class, 'show']);
+    Route::post('cart/items', [CartController::class, 'addItem']);
+    Route::put('cart/items/{item}', [CartController::class, 'updateItem']);
+    Route::delete('cart/items/{item}', [CartController::class, 'removeItem']);
+    Route::delete('cart', [CartController::class, 'clear']);
+
+    // Orders
+    Route::get('orders', [OrderController::class, 'index']);
+    Route::post('orders', [OrderController::class, 'store']);
+    Route::get('orders/{order}', [OrderController::class, 'show']);
+    Route::put('orders/{order}/status', [OrderController::class, 'updateStatus']);
+    Route::post('orders/{order}/confirm-delivery', [OrderController::class, 'confirmDelivery']);
+    Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
+
+    // Commissions
+    Route::get('commissions', [CommissionController::class, 'index']);
+    Route::post('commissions', [CommissionController::class, 'store']);
+    Route::get('commissions/{commission}', [CommissionController::class, 'show']);
+    Route::post('commissions/{commission}/respond', [CommissionController::class, 'respond']);
+    Route::post('commissions/{commission}/deliver', [CommissionController::class, 'deliver']);
+    Route::post('commissions/{commission}/confirm-delivery', [CommissionController::class, 'confirmDelivery']);
+    Route::post('commissions/{commission}/request-revision', [CommissionController::class, 'requestRevision']);
+    Route::post('commissions/{commission}/dispute', [CommissionController::class, 'openDispute']);
+
+    // Chat
+    Route::get('conversations', [ConversationController::class, 'index']);
+    Route::get('conversations/{conversation}', [ConversationController::class, 'show']);
+    Route::get('conversations/{conversation}/messages', [MessageController::class, 'index']);
+    Route::post('conversations/{conversation}/messages', [MessageController::class, 'store']);
+
+    // Wallet (artist)
+    Route::get('wallet', [WalletController::class, 'show']);
+    Route::get('wallet/transactions', [WalletController::class, 'transactions']);
+    Route::post('wallet/withdraw', [WalletController::class, 'requestWithdrawal']);
+
+    // Payments
+    Route::post('payments/stripe/intent', [PaymentController::class, 'createStripeIntent']);
+    Route::post('payments/stripe/webhook', [PaymentController::class, 'stripeWebhook']);
+    Route::post('payments/paypal/create', [PaymentController::class, 'createPayPalOrder']);
+    Route::post('payments/paypal/capture', [PaymentController::class, 'capturePayPalOrder']);
+
+    // Refunds
+    Route::get('refunds', [RefundController::class, 'index']);
+    Route::post('refunds', [RefundController::class, 'store']);
+    Route::get('refunds/{refund}', [RefundController::class, 'show']);
+
+    // AI Chatbot
+    Route::post('chatbot/chat', [ChatbotController::class, 'chat']);
+
+    // Notifications
+    Route::get('notifications', [NotificationController::class, 'index']);
+    Route::put('notifications/{notification}/read', [NotificationController::class, 'markRead']);
+    Route::put('notifications/read-all', [NotificationController::class, 'markAllRead']);
+
+    // Artist profile (self)
+    Route::get('artist/profile', [ArtistProfileController::class, 'showOwn']);
+    Route::put('artist/profile', [ArtistProfileController::class, 'update']);
+    Route::get('artist/dashboard', [ArtistProfileController::class, 'dashboard']);
+    Route::get('artist/products', [ProductController::class, 'artistProducts']);
+});
+
+// ── Admin routes (refund & withdrawal decisions) ───────────────────────────
+Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
+    Route::put('refunds/{refund}/respond', [RefundController::class, 'adminRespond']);
+    Route::put('withdrawals/{withdrawal}/respond', [WalletController::class, 'adminRespondWithdrawal']);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Release 2 — STUBBED (Social Feed)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('feed', [StubController::class, 'stub']);
+    Route::post('posts', [StubController::class, 'stub']);
+    Route::get('posts/{post}', [StubController::class, 'stub']);
+    Route::put('posts/{post}', [StubController::class, 'stub']);
+    Route::delete('posts/{post}', [StubController::class, 'stub']);
+    Route::post('posts/{post}/like', [StubController::class, 'stub']);
+    Route::delete('posts/{post}/like', [StubController::class, 'stub']);
+    Route::get('posts/{post}/comments', [StubController::class, 'stub']);
+    Route::post('posts/{post}/comments', [StubController::class, 'stub']);
+    Route::post('artists/{username}/follow', [StubController::class, 'stub']);
+    Route::delete('artists/{username}/follow', [StubController::class, 'stub']);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Release 3 — STUBBED (Courses)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('courses', [StubController::class, 'stub']);
+    Route::post('courses', [StubController::class, 'stub']);
+    Route::get('courses/{course}', [StubController::class, 'stub']);
+    Route::put('courses/{course}', [StubController::class, 'stub']);
+    Route::delete('courses/{course}', [StubController::class, 'stub']);
+    Route::post('courses/{course}/enroll', [StubController::class, 'stub']);
+    Route::get('courses/{course}/lessons', [StubController::class, 'stub']);
+    Route::post('courses/{course}/lessons/{lesson}/complete', [StubController::class, 'stub']);
+    Route::get('enrollments', [StubController::class, 'stub']);
+    Route::get('enrollments/{enrollment}', [StubController::class, 'stub']);
+    Route::get('certificates', [StubController::class, 'stub']);
+    Route::get('certificates/{certificate}', [StubController::class, 'stub']);
+    Route::get('courses/{course}/reviews', [StubController::class, 'stub']);
+    Route::post('courses/{course}/reviews', [StubController::class, 'stub']);
+});
