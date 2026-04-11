@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Helpers\ImageHelper;
+use App\Http\Requests\Commission\OpenDisputeRequest;
+use App\Http\Requests\Commission\RespondCommissionRequest;
+use App\Http\Requests\Commission\StoreCommissionRequest;
 use App\Models\CommissionNegotiation;
 use App\Models\CommissionRequest;
 use App\Models\Conversation;
@@ -13,7 +16,6 @@ use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class CommissionController extends ApiController
 {
@@ -48,22 +50,9 @@ class CommissionController extends ApiController
         return $this->success($this->commissionResource($commission));
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreCommissionRequest $request): JsonResponse
     {
-        if (! $request->user()->isBuyer() && ! $request->user()->isArtist()) {
-            return $this->forbidden('Only buyers can submit commission requests.');
-        }
-
-        $data = $request->validate([
-            'artist_id'   => ['required', 'exists:users,id'],
-            'title'       => ['required', 'string', 'max:255'],
-            'description' => ['required', 'string'],
-            'budget_min'  => ['nullable', 'numeric', 'min:1'],
-            'budget_max'  => ['nullable', 'numeric', 'min:1', 'gte:budget_min'],
-            'deadline'    => ['nullable', 'date', 'after:today'],
-            'ref_images'  => ['nullable', 'array', 'max:5'],
-            'ref_images.*'=> ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-        ]);
+        $data = $request->validated();
 
         $artist = \App\Models\User::findOrFail($data['artist_id']);
         if (! $artist->isArtist()) {
@@ -114,20 +103,10 @@ class CommissionController extends ApiController
         return $this->created($this->commissionResource($commission), 'Commission request submitted.');
     }
 
-    public function respond(Request $request, CommissionRequest $commission): JsonResponse
+    public function respond(RespondCommissionRequest $request, CommissionRequest $commission): JsonResponse
     {
         $user = $request->user();
-
-        if ($commission->artist_id !== $user->id && ! $user->isAdmin()) {
-            return $this->forbidden('Only the assigned artist can respond to this commission.');
-        }
-
-        $data = $request->validate([
-            'action'         => ['required', Rule::in(['accept', 'decline', 'counter_offer'])],
-            'price_offer'    => ['required_if:action,counter_offer', 'nullable', 'numeric', 'min:1'],
-            'deadline_offer' => ['required_if:action,counter_offer', 'nullable', 'date', 'after:today'],
-            'message'        => ['nullable', 'string', 'max:1000'],
-        ]);
+        $data = $request->validated();
 
         $statusMap = [
             'accept'       => 'accepted',
@@ -268,19 +247,13 @@ class CommissionController extends ApiController
         return $this->success($this->commissionResource($commission->fresh()), 'Revision requested.');
     }
 
-    public function openDispute(Request $request, CommissionRequest $commission): JsonResponse
+    public function openDispute(OpenDisputeRequest $request, CommissionRequest $commission): JsonResponse
     {
-        if ($commission->buyer_id !== $request->user()->id) {
-            return $this->forbidden('Only the buyer can open a dispute.');
-        }
         if (! in_array($commission->status, ['delivered', 'revision_requested'])) {
             return $this->error('Disputes can only be opened on delivered commissions.', 422);
         }
 
-        $data = $request->validate([
-            'reason_category' => ['required', Rule::in(['item_not_as_described', 'not_delivered', 'quality_issue', 'wrong_item', 'other'])],
-            'description'     => ['required', 'string'],
-        ]);
+        $data = $request->validated();
 
         $commission->update(['status' => 'disputed']);
 

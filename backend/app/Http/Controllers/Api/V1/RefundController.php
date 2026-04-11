@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Requests\Refund\AdminRespondRefundRequest;
+use App\Http\Requests\Refund\StoreRefundRequest;
 use App\Mail\RefundDecisionMail;
 use App\Models\Order;
 use App\Models\RefundRequest;
@@ -10,7 +12,6 @@ use App\Services\NotificationService;
 use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class RefundController extends ApiController
 {
@@ -34,14 +35,9 @@ class RefundController extends ApiController
         return $this->paginated($refunds);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreRefundRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'order_id'        => ['required_without:commission_id', 'nullable', 'exists:orders,id'],
-            'commission_id'   => ['required_without:order_id', 'nullable', 'exists:commission_requests,id'],
-            'reason_category' => ['required', Rule::in(['item_not_as_described', 'not_delivered', 'quality_issue', 'wrong_item', 'other'])],
-            'description'     => ['required', 'string', 'max:2000'],
-        ]);
+        $data = $request->validated();
 
         $user = $request->user();
 
@@ -93,12 +89,9 @@ class RefundController extends ApiController
         return $this->success($this->refundResource($refund));
     }
 
-    public function adminRespond(Request $request, RefundRequest $refund): JsonResponse
+    public function adminRespond(AdminRespondRefundRequest $request, RefundRequest $refund): JsonResponse
     {
-        $data = $request->validate([
-            'status'     => ['required', Rule::in(['approved', 'rejected'])],
-            'admin_note' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $data = $request->validated();
 
         if (! in_array($refund->status, ['open', 'admin_review'])) {
             return $this->error('This refund has already been resolved.', 422);

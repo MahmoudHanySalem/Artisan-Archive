@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Requests\Product\StoreReviewRequest;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductReview;
@@ -20,7 +21,7 @@ class ProductReviewController extends ApiController
         return $this->paginated($reviews);
     }
 
-    public function store(Request $request, Product $product): JsonResponse
+    public function store(StoreReviewRequest $request, Product $product): JsonResponse
     {
         $user = $request->user();
 
@@ -45,10 +46,7 @@ class ProductReviewController extends ApiController
             ->whereHas('items', fn ($q) => $q->where('product_id', $product->id))
             ->firstOrFail();
 
-        $data = $request->validate([
-            'rating'  => ['required', 'integer', 'min:1', 'max:5'],
-            'comment' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $data = $request->validated();
 
         $review = ProductReview::create([
             'product_id' => $product->id,

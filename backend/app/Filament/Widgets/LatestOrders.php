@@ -9,7 +9,7 @@ use Filament\Widgets\TableWidget as BaseWidget;
 
 class LatestOrders extends BaseWidget
 {
-    protected static ?int $sort = 1;
+    protected static ?int $sort = 2;
 
     protected int|string|array $columnSpan = 'full';
 
@@ -28,23 +28,29 @@ class LatestOrders extends BaseWidget
                 Tables\Columns\TextColumn::make('buyer.name')
                     ->label('Buyer'),
                 Tables\Columns\TextColumn::make('total_egp')
-                    ->label('Total (EGP)')
-                    ->numeric(2),
-                Tables\Columns\BadgeColumn::make('status')
-                    ->colors([
-                        'warning' => 'placed',
-                        'info'    => 'confirmed',
-                        'primary' => 'shipped',
-                        'success' => 'delivered',
-                        'danger'  => fn ($state) => in_array($state, ['cancelled', 'refunded', 'refund_requested']),
-                    ]),
-                Tables\Columns\BadgeColumn::make('payment_status')
+                    ->label('Total')
+                    ->money('EGP'),
+                Tables\Columns\TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'placed'    => 'primary',
+                        'confirmed' => 'warning',
+                        'shipped'   => 'info',
+                        'delivered' => 'success',
+                        'cancelled' => 'danger',
+                        'refunded'  => 'gray',
+                        default     => 'gray',
+                    }),
+                Tables\Columns\TextColumn::make('payment_status')
                     ->label('Payment')
-                    ->colors([
-                        'warning' => 'pending',
-                        'success' => 'paid',
-                        'danger'  => fn ($state) => in_array($state, ['failed', 'refunded']),
-                    ]),
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'paid'     => 'success',
+                        'pending'  => 'warning',
+                        'failed'   => 'danger',
+                        'refunded' => 'gray',
+                        default    => 'gray',
+                    }),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime('M d, Y H:i')
                     ->sortable(),

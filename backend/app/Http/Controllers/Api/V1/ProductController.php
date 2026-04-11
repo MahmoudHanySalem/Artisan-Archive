@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Helpers\ImageHelper;
+use App\Http\Requests\Product\StoreProductRequest;
+use App\Http\Requests\Product\UpdateProductRequest;
+use App\Http\Requests\Product\UploadProductImagesRequest;
 use App\Models\Product;
 use App\Models\ProductImage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class ProductController extends ApiController
 {
@@ -67,20 +69,9 @@ class ProductController extends ApiController
         return $this->success($this->productResource($product, true));
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreProductRequest $request): JsonResponse
     {
-        $this->authorizeArtist($request);
-
-        $data = $request->validate([
-            'title'       => ['required', 'string', 'max:255'],
-            'description' => ['required', 'string'],
-            'price'       => ['required', 'numeric', 'min:1'],
-            'stock'       => ['required', 'integer', 'min:0'],
-            'category_id' => ['nullable', 'exists:categories,id'],
-            'tags'        => ['nullable', 'array'],
-            'tags.*'      => ['string', 'max:50'],
-            'status'      => ['nullable', Rule::in(['draft', 'active'])],
-        ]);
+        $data = $request->validated();
 
         $data['artist_id'] = $request->user()->id;
         $data['status']    = $data['status'] ?? 'active';
@@ -90,19 +81,9 @@ class ProductController extends ApiController
         return $this->created($this->productResource($product), 'Product created.');
     }
 
-    public function update(Request $request, Product $product): JsonResponse
+    public function update(UpdateProductRequest $request, Product $product): JsonResponse
     {
-        $this->authorizeProductOwner($request, $product);
-
-        $data = $request->validate([
-            'title'       => ['sometimes', 'string', 'max:255'],
-            'description' => ['sometimes', 'string'],
-            'price'       => ['sometimes', 'numeric', 'min:1'],
-            'stock'       => ['sometimes', 'integer', 'min:0'],
-            'category_id' => ['nullable', 'exists:categories,id'],
-            'tags'        => ['nullable', 'array'],
-            'status'      => ['nullable', Rule::in(['draft', 'active', 'archived'])],
-        ]);
+        $data = $request->validated();
 
         $product->update($data);
 
@@ -116,14 +97,8 @@ class ProductController extends ApiController
         return $this->success(null, 'Product deleted.');
     }
 
-    public function uploadImages(Request $request, Product $product): JsonResponse
+    public function uploadImages(UploadProductImagesRequest $request, Product $product): JsonResponse
     {
-        $this->authorizeProductOwner($request, $product);
-
-        $request->validate([
-            'images'   => ['required', 'array', 'max:10'],
-            'images.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-        ]);
 
         $uploaded = [];
         foreach ($request->file('images') as $file) {

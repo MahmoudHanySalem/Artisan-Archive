@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Requests\Payment\CapturePayPalOrderRequest;
+use App\Http\Requests\Payment\CreatePayPalOrderRequest;
+use App\Http\Requests\Payment\CreateStripeIntentRequest;
 use App\Models\Order;
 use App\Models\Wallet;
 use App\Services\WalletService;
@@ -20,12 +23,9 @@ class PaymentController extends ApiController
 
     // ── Stripe ────────────────────────────────────────────────────────────────
 
-    public function createStripeIntent(Request $request): JsonResponse
+    public function createStripeIntent(CreateStripeIntentRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'amount'   => ['required', 'numeric', 'min:1'],  // amount in EGP
-            'currency' => ['sometimes', 'string', 'size:3'],
-        ]);
+        $data = $request->validated();
 
         Stripe::setApiKey(config('services.stripe.secret'));
 
@@ -106,11 +106,9 @@ class PaymentController extends ApiController
 
     // ── PayPal ────────────────────────────────────────────────────────────────
 
-    public function createPayPalOrder(Request $request): JsonResponse
+    public function createPayPalOrder(CreatePayPalOrderRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'amount' => ['required', 'numeric', 'min:1'],
-        ]);
+        $data = $request->validated();
 
         $token   = $this->getPayPalAccessToken();
         $baseUrl = $this->paypalBaseUrl();
@@ -137,12 +135,9 @@ class PaymentController extends ApiController
         ]);
     }
 
-    public function capturePayPalOrder(Request $request): JsonResponse
+    public function capturePayPalOrder(CapturePayPalOrderRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'order_id'       => ['required', 'string'],
-            'platform_order_id' => ['nullable', 'integer', 'exists:orders,id'],
-        ]);
+        $data = $request->validated();
 
         $token   = $this->getPayPalAccessToken();
         $baseUrl = $this->paypalBaseUrl();

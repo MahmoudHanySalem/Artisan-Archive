@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Requests\Wallet\AdminRespondWithdrawalRequest;
+use App\Http\Requests\Wallet\RequestWithdrawalRequest;
 use App\Mail\WithdrawalProcessedMail;
 use App\Models\User;
 use App\Models\Wallet;
@@ -53,29 +55,11 @@ class WalletController extends ApiController
         return $this->paginated($transactions);
     }
 
-    public function requestWithdrawal(Request $request): JsonResponse
+    public function requestWithdrawal(RequestWithdrawalRequest $request): JsonResponse
     {
         $user = $request->user();
-
-        if (! $user->isArtist()) {
-            return $this->forbidden('Only artists can request withdrawals.');
-        }
-
         $wallet = Wallet::where('artist_id', $user->id)->firstOrFail();
-
-        $minAmount = (float) json_decode(
-            \Illuminate\Support\Facades\DB::table('platform_settings')
-                ->where('key', 'min_withdrawal_amount')
-                ->value('value') ?? '100',
-            true
-        );
-
-        $data = $request->validate([
-            'amount'              => ['required', 'numeric', 'min:' . $minAmount],
-            'bank_name'           => ['required', 'string', 'max:100'],
-            'account_number'      => ['required', 'string', 'max:50'],
-            'account_holder_name' => ['required', 'string', 'max:100'],
-        ]);
+        $data = $request->validated();
 
         if ($wallet->available_balance < $data['amount']) {
             return $this->error('Insufficient available balance.', 422);
@@ -101,12 +85,9 @@ class WalletController extends ApiController
         ], 'Withdrawal request submitted.');
     }
 
-    public function adminRespondWithdrawal(Request $request, WithdrawalRequest $withdrawal): JsonResponse
+    public function adminRespondWithdrawal(AdminRespondWithdrawalRequest $request, WithdrawalRequest $withdrawal): JsonResponse
     {
-        $data = $request->validate([
-            'status'     => ['required', 'in:approved,rejected'],
-            'admin_note' => ['nullable', 'string', 'max:500'],
-        ]);
+        $data = $request->validated();
 
         if ($withdrawal->status !== 'pending') {
             return $this->error('This withdrawal has already been processed.', 422);

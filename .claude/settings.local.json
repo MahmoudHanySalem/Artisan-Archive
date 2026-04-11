@@ -54,13 +54,24 @@
       "Bash(xargs -I {} sh -c 'echo \"=== {} ===\"; head -1 {}')",
       "Read(//c/Users/ADMIN/.claude/plans/**)",
       "Bash(mkdir -p \"d:/apps/college/Graduation-Project/frontend/app/[locale]/\\(auth\\)/forgot-password\")",
-      "Bash(mkdir -p \"d:/apps/college/Graduation-Project/frontend/app/[locale]/\\(auth\\)/reset-password\")"
+      "Bash(mkdir -p \"d:/apps/college/Graduation-Project/frontend/app/[locale]/\\(auth\\)/reset-password\")",
+      "Bash(php -r 'require '\\\\''vendor/autoload.php'\\\\''; $ref = new ReflectionProperty\\(\\\\Filament\\\\Widgets\\\\TableWidget::class, '\\\\''heading'\\\\''\\); echo $ref->isStatic\\(\\) ? '\\\\''static'\\\\'' : '\\\\''non-static'\\\\'';')",
+      "Bash(php -r \"class_exists\\(\\\\Filament\\\\Actions\\\\Action::class\\) ? print\\('yes'\\) : print\\('no'\\);\")",
+      "Bash(php -r \"require 'vendor/autoload.php'; echo class_exists\\(\\\\Filament\\\\Actions\\\\Action::class\\) ? 'yes' : 'no';\")",
+      "Bash(php -r \"require 'vendor/autoload.php'; echo class_exists\\(\\\\Filament\\\\Tables\\\\Actions\\\\Action::class\\) ? 'yes' : 'no';\")",
+      "Bash(php -r \"require 'vendor/autoload.php'; echo class_exists\\(\\\\Filament\\\\Actions\\\\ViewAction::class\\) ? 'yes' : 'no'; echo ' '; echo class_exists\\(\\\\Filament\\\\Actions\\\\DeleteAction::class\\) ? 'yes' : 'no';\")",
+      "Bash(php -r 'require '\\\\''vendor/autoload.php'\\\\''; foreach\\(['\\\\''Action'\\\\'','\\\\''ViewAction'\\\\'','\\\\''EditAction'\\\\'','\\\\''DeleteAction'\\\\''] as $c\\) echo $c.'\\\\'': '\\\\''.\\(class_exists\\('\\\\''Filament\\\\Actions\\\\'\\\\''.$c\\)?'\\\\''yes'\\\\'':'\\\\''no'\\\\''\\).PHP_EOL;')",
+      "Bash(php -r \"require 'vendor/autoload.php'; echo class_exists\\('Filament\\\\Actions\\\\ViewAction'\\) ? 'y' : 'n'; echo class_exists\\('Filament\\\\Actions\\\\EditAction'\\) ? 'y' : 'n'; echo class_exists\\('Filament\\\\Actions\\\\DeleteAction'\\) ? 'y' : 'n';\")",
+      "Bash(php -i)",
+      "Read(//c/php-8.4.7/**)",
+      "Bash(php -r \"require 'vendor/autoload.php'; echo class_exists\\('Filament\\\\Schemas\\\\Components\\\\Section'\\) ? 'y' : 'n'; echo class_exists\\('Filament\\\\Forms\\\\Components\\\\Section'\\) ? 'y' : 'n'; echo class_exists\\('Filament\\\\Forms\\\\Components\\\\Placeholder'\\) ? 'y' : 'n';\")"
     ],
     "additionalDirectories": [
       "D:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\refunds",
       "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\artist\\products\\[id]",
       "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\refunds",
-      "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)"
+      "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)",
+      "C:\\php-8.4.7"
     ]
   }
 }

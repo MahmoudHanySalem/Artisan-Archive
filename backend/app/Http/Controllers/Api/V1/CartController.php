@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Requests\Cart\AddCartItemRequest;
+use App\Http\Requests\Cart\UpdateCartItemRequest;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Product;
@@ -18,12 +20,9 @@ class CartController extends ApiController
         return $this->success($this->cartResource($cart));
     }
 
-    public function addItem(Request $request): JsonResponse
+    public function addItem(AddCartItemRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'product_id' => ['required', 'exists:products,id'],
-            'quantity'   => ['sometimes', 'integer', 'min:1', 'max:100'],
-        ]);
+        $data = $request->validated();
 
         $product = Product::findOrFail($data['product_id']);
 
@@ -58,13 +57,11 @@ class CartController extends ApiController
         return $this->success($this->cartResource($cart), 'Item added to cart.');
     }
 
-    public function updateItem(Request $request, CartItem $item): JsonResponse
+    public function updateItem(UpdateCartItemRequest $request, CartItem $item): JsonResponse
     {
         $this->authorizeCartItem($request, $item);
 
-        $data = $request->validate([
-            'quantity' => ['required', 'integer', 'min:1', 'max:100'],
-        ]);
+        $data = $request->validated();
 
         if ($data['quantity'] > $item->product->stock) {
             return $this->error("Only {$item->product->stock} items in stock.", 422);

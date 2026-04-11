@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Helpers\ImageHelper;
+use App\Http\Requests\Artist\UpdateArtistProfileRequest;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Wallet;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class ArtistProfileController extends ApiController
 {
@@ -46,30 +46,10 @@ class ArtistProfileController extends ApiController
     /**
      * Update artist profile.
      */
-    public function update(Request $request): JsonResponse
+    public function update(UpdateArtistProfileRequest $request): JsonResponse
     {
-        if (! $request->user()->isArtist()) {
-            return $this->forbidden('Only artists can update profiles.');
-        }
-
-        $userData = $request->validate([
-            'name'        => ['sometimes', 'string', 'max:255'],
-            'bio'         => ['sometimes', 'nullable', 'string', 'max:1000'],
-            'governorate' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'phone'       => ['sometimes', 'nullable', 'string', 'max:20'],
-            'avatar'      => ['sometimes', 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-        ]);
-
-        $profileData = $request->validate([
-            'specialties'        => ['sometimes', 'nullable', 'array'],
-            'specialties.*'      => ['string', 'max:50'],
-            'craft_description'  => ['sometimes', 'nullable', 'string', 'max:2000'],
-            'commission_status'  => ['sometimes', Rule::in(['open', 'closed'])],
-            'website'            => ['sometimes', 'nullable', 'url', 'max:255'],
-            'instagram'          => ['sometimes', 'nullable', 'string', 'max:100'],
-            'facebook'           => ['sometimes', 'nullable', 'string', 'max:100'],
-        ]);
-
+        $userData = $request->userData();
+        $profileData = $request->profileData();
         $user = $request->user();
 
         if ($request->hasFile('avatar')) {

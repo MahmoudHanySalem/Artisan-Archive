@@ -2,22 +2,20 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Http\Requests\Auth\SendResetLinkRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 
 class PasswordResetController extends ApiController
 {
-    public function sendResetLink(Request $request): JsonResponse
+    public function sendResetLink(SendResetLinkRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'email' => ['required', 'email'],
-        ]);
+        $data = $request->validated();
 
         $user = User::where('email', $data['email'])->first();
 
@@ -49,13 +47,9 @@ class PasswordResetController extends ApiController
         return $this->success(null, 'If that email exists, a reset link has been sent.');
     }
 
-    public function reset(Request $request): JsonResponse
+    public function reset(ResetPasswordRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'email'    => ['required', 'email'],
-            'token'    => ['required', 'string'],
-            'password' => ['required', 'confirmed', Password::min(8)],
-        ]);
+        $data = $request->validated();
 
         // Look up the token
         $record = DB::table('password_reset_tokens')

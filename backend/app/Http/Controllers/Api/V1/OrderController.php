@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Requests\Order\StoreOrderRequest;
+use App\Http\Requests\Order\UpdateOrderStatusRequest;
 use App\Mail\OrderPlacedMail;
 use App\Models\Cart;
 use App\Models\Order;
@@ -12,7 +14,6 @@ use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class OrderController extends ApiController
 {
@@ -43,20 +44,9 @@ class OrderController extends ApiController
         return $this->success($this->orderResource($order));
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreOrderRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'payment_method'           => ['required', Rule::in(['stripe', 'paypal', 'cod'])],
-            'stripe_payment_intent_id' => ['required_if:payment_method,stripe', 'nullable', 'string'],
-            'paypal_order_id'          => ['required_if:payment_method,paypal', 'nullable', 'string'],
-            'shipping_address'         => ['required', 'array'],
-            'shipping_address.name'    => ['required', 'string'],
-            'shipping_address.phone'   => ['required', 'string'],
-            'shipping_address.governorate' => ['required', 'string'],
-            'shipping_address.city'    => ['required', 'string'],
-            'shipping_address.address' => ['required', 'string'],
-            'notes'                    => ['nullable', 'string', 'max:500'],
-        ]);
+        $data = $request->validated();
 
         $cart = Cart::where('buyer_id', $request->user()->id)
             ->with('items.product')
@@ -160,12 +150,10 @@ class OrderController extends ApiController
         return $this->created($this->orderResource($order), 'Order placed.');
     }
 
-    public function updateStatus(Request $request, Order $order): JsonResponse
+    public function updateStatus(UpdateOrderStatusRequest $request, Order $order): JsonResponse
     {
         $user = $request->user();
-        $data = $request->validate([
-            'status' => ['required', Rule::in(['confirmed', 'shipped', 'delivered', 'cancelled'])],
-        ]);
+        $data = $request->validated();
 
         $newStatus = $data['status'];
 

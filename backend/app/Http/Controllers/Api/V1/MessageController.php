@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Events\MessageSent;
 use App\Helpers\ImageHelper;
+use App\Http\Requests\Chat\StoreMessageRequest;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
@@ -26,15 +27,11 @@ class MessageController extends ApiController
         return $this->paginated($messages);
     }
 
-    public function store(Request $request, Conversation $conversation): JsonResponse
+    public function store(StoreMessageRequest $request, Conversation $conversation): JsonResponse
     {
         $this->authorizeAccess($request, $conversation);
 
-        $data = $request->validate([
-            'body'         => ['nullable', 'string', 'max:2000'],
-            'attachments'  => ['nullable', 'array', 'max:5'],
-            'attachments.*'=> ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
-        ]);
+        $data = $request->validated();
 
         if (empty($data['body']) && ! $request->hasFile('attachments')) {
             return $this->error('Message must have text or attachments.', 422);
