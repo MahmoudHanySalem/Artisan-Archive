@@ -49,10 +49,18 @@
       "Bash(curl -sI http://localhost:8000/storage/products/12fd5f94-7496-4ce3-88d2-f683b9f7976b.jpeg)",
       "Bash(curl -sI \"http://localhost:3000/_next/image?url=http%3A%2F%2Flocalhost%3A8000%2Fstorage%2Fproducts%2F12fd5f94-7496-4ce3-88d2-f683b9f7976b.jpeg&w=640&q=75\")",
       "Bash(curl -sI \"http://localhost:3000/_next/image?url=http%3A%2F%2Flocalhost%3A8000%2Fstorage%2Fproducts%2F06ae44d7-c3dd-42db-a21f-399502e81511.jpeg&w=640&q=75\")",
-      "Bash(node -e \"const pkg = require\\('./node_modules/next/package.json'\\); console.log\\(pkg.version\\);\")"
+      "Bash(node -e \"const pkg = require\\('./node_modules/next/package.json'\\); console.log\\(pkg.version\\);\")",
+      "Bash(wc -l /d/apps/college/Graduation-Project/backend/app/Http/Controllers/Api/V1/*.php)",
+      "Bash(xargs -I {} sh -c 'echo \"=== {} ===\"; head -1 {}')",
+      "Read(//c/Users/ADMIN/.claude/plans/**)",
+      "Bash(mkdir -p \"d:/apps/college/Graduation-Project/frontend/app/[locale]/\\(auth\\)/forgot-password\")",
+      "Bash(mkdir -p \"d:/apps/college/Graduation-Project/frontend/app/[locale]/\\(auth\\)/reset-password\")"
     ],
     "additionalDirectories": [
-      "D:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\refunds"
+      "D:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\refunds",
+      "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\artist\\products\\[id]",
+      "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\refunds",
+      "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)"
     ]
   }
 }

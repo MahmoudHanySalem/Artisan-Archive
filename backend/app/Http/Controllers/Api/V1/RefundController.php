@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Mail\RefundDecisionMail;
 use App\Models\Order;
 use App\Models\RefundRequest;
+use App\Models\User;
+use App\Services\NotificationService;
 use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,7 +14,10 @@ use Illuminate\Validation\Rule;
 
 class RefundController extends ApiController
 {
-    public function __construct(private WalletService $walletService) {}
+    public function __construct(
+        private WalletService $walletService,
+        private NotificationService $notificationService,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -124,6 +130,23 @@ class RefundController extends ApiController
             'admin_note'  => $data['admin_note'] ?? null,
             'resolved_at' => now(),
         ]);
+
+        // Notify buyer via in-app + email
+        $buyer = User::find($refund->buyer_id);
+        if ($buyer) {
+            $this->notificationService->sendWithEmail(
+                $buyer,
+                'refund_update',
+                [
+                    'title'      => 'Refund ' . ucfirst($data['status']),
+                    'body'       => "Your refund request has been {$data['status']}.",
+                    'refund_id'  => $refund->id,
+                    'status'     => $data['status'],
+                    'admin_note' => $data['admin_note'] ?? null,
+                ],
+                RefundDecisionMail::class,
+            );
+        }
 
         return $this->success($this->refundResource($refund->fresh()), 'Refund processed.');
     }

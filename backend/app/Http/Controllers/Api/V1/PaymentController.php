@@ -2,14 +2,22 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Models\Order;
+use App\Models\Wallet;
+use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Stripe\Stripe;
 use Stripe\PaymentIntent;
+use Stripe\Webhook;
+use Stripe\Exception\SignatureVerificationException;
 
 class PaymentController extends ApiController
 {
+    public function __construct(private WalletService $walletService) {}
+
     // ── Stripe ────────────────────────────────────────────────────────────────
 
     public function createStripeIntent(Request $request): JsonResponse
@@ -35,9 +43,65 @@ class PaymentController extends ApiController
 
     public function stripeWebhook(Request $request): JsonResponse
     {
-        // Webhook signature verification + payment confirmation handled here
-        // For test mode, we rely on the frontend confirming via payment_intent_id in order creation
-        return $this->success(null, 'Webhook received.');
+        $payload   = $request->getContent();
+        $sigHeader = $request->header('Stripe-Signature');
+        $secret    = config('services.stripe.webhook_secret');
+
+        // Verify signature if webhook secret is configured
+        if ($secret) {
+            try {
+                Webhook::constructEvent($payload, $sigHeader, $secret);
+            } catch (SignatureVerificationException $e) {
+                Log::warning('Stripe webhook signature verification failed.', ['error' => $e->getMessage()]);
+                return $this->error('Invalid signature.', 400);
+            }
+        }
+
+        $event = json_decode($payload, true);
+        $type  = $event['type'] ?? null;
+
+        if ($type === 'payment_intent.succeeded') {
+            $paymentIntentId = $event['data']['object']['id'] ?? null;
+
+            if ($paymentIntentId) {
+                $order = Order::where('stripe_payment_intent_id', $paymentIntentId)->first();
+
+                if ($order && $order->payment_status !== 'paid') {
+                    $order->update(['payment_status' => 'paid']);
+
+                    // Hold funds in artist wallets (escrow)
+                    foreach ($order->items as $item) {
+                        $artistWallet = Wallet::firstOrCreate(
+                            ['artist_id' => $item->artist_id],
+                            ['available_balance' => 0, 'pending_balance' => 0, 'total_earned' => 0]
+                        );
+                        $this->walletService->hold(
+                            $artistWallet,
+                            $item->subtotal_egp,
+                            Order::class,
+                            $order->id,
+                            "Stripe payment confirmed for order #{$order->order_number}"
+                        );
+                    }
+
+                    Log::info("Stripe webhook: order #{$order->order_number} payment confirmed.");
+                }
+            }
+        }
+
+        if ($type === 'payment_intent.payment_failed') {
+            $paymentIntentId = $event['data']['object']['id'] ?? null;
+
+            if ($paymentIntentId) {
+                $order = Order::where('stripe_payment_intent_id', $paymentIntentId)->first();
+                if ($order) {
+                    $order->update(['payment_status' => 'failed']);
+                    Log::info("Stripe webhook: order #{$order->order_number} payment failed.");
+                }
+            }
+        }
+
+        return $this->success(null, 'Webhook processed.');
     }
 
     // ── PayPal ────────────────────────────────────────────────────────────────
@@ -48,8 +112,8 @@ class PaymentController extends ApiController
             'amount' => ['required', 'numeric', 'min:1'],
         ]);
 
-        $token      = $this->getPayPalAccessToken();
-        $baseUrl    = $this->paypalBaseUrl();
+        $token   = $this->getPayPalAccessToken();
+        $baseUrl = $this->paypalBaseUrl();
 
         $response = Http::withToken($token)
             ->post("{$baseUrl}/v2/checkout/orders", [
@@ -57,7 +121,7 @@ class PaymentController extends ApiController
                 'purchase_units' => [[
                     'amount' => [
                         'currency_code' => 'USD',
-                        'value'         => number_format($data['amount'] / 50, 2), // rough EGP→USD conversion for demo
+                        'value'         => number_format($data['amount'] / 50, 2, '.', ''), // rough EGP→USD for demo
                     ],
                 ]],
             ]);
@@ -67,7 +131,7 @@ class PaymentController extends ApiController
         }
 
         return $this->success([
-            'order_id' => $response->json('id'),
+            'order_id'    => $response->json('id'),
             'approve_url' => collect($response->json('links'))
                 ->firstWhere('rel', 'approve')['href'] ?? null,
         ]);
@@ -76,7 +140,8 @@ class PaymentController extends ApiController
     public function capturePayPalOrder(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'order_id' => ['required', 'string'],
+            'order_id'       => ['required', 'string'],
+            'platform_order_id' => ['nullable', 'integer', 'exists:orders,id'],
         ]);
 
         $token   = $this->getPayPalAccessToken();
@@ -89,8 +154,33 @@ class PaymentController extends ApiController
             return $this->error('PayPal capture failed.', 502);
         }
 
+        $captureStatus = $response->json('status');
+
+        // Update the platform order if provided
+        if ($captureStatus === 'COMPLETED' && ! empty($data['platform_order_id'])) {
+            $order = Order::find($data['platform_order_id']);
+            if ($order && $order->payment_status !== 'paid') {
+                $order->update(['payment_status' => 'paid']);
+
+                // Hold funds in artist wallets (escrow)
+                foreach ($order->items as $item) {
+                    $artistWallet = Wallet::firstOrCreate(
+                        ['artist_id' => $item->artist_id],
+                        ['available_balance' => 0, 'pending_balance' => 0, 'total_earned' => 0]
+                    );
+                    $this->walletService->hold(
+                        $artistWallet,
+                        $item->subtotal_egp,
+                        Order::class,
+                        $order->id,
+                        "PayPal payment confirmed for order #{$order->order_number}"
+                    );
+                }
+            }
+        }
+
         return $this->success([
-            'status'   => $response->json('status'),
+            'status'   => $captureStatus,
             'order_id' => $response->json('id'),
         ], 'Payment captured.');
     }

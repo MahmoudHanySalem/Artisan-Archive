@@ -2,7 +2,7 @@
 
 import { useForm } from 'react-hook-form';
 import { useTranslations, useLocale } from 'next-intl';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 import api from '@/lib/axios';
@@ -27,6 +27,8 @@ export default function NewCommissionPage() {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const artistId = searchParams.get('artist');
 
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>();
 
@@ -34,11 +36,12 @@ export default function NewCommissionPage() {
     mutationFn: (values: FormData) =>
       api.post<ApiResponse<CommissionRequest>>('/commissions', {
         ...values,
+        artist_id: artistId ? Number(artistId) : undefined,
         budget_min: Number(values.budget_min),
         budget_max: Number(values.budget_max),
       }),
     onSuccess: ({ data }) => {
-      toast.success('تم إرسال طلبك بنجاح');
+      toast.success(t('commissions.replySent'));
       router.push(`/${locale}/commissions/${data.data.id}`);
     },
     onError: (e: ApiError) => toast.error(e.response?.data?.message ?? t('errors.serverError')),
@@ -54,23 +57,23 @@ export default function NewCommissionPage() {
             <div className="space-y-1">
               <Label>{t('commissions.requestTitle')} *</Label>
               <Input {...register('title', { required: true, minLength: 3 })} />
-              {errors.title && <p className="text-sm text-destructive">مطلوب (3 أحرف على الأقل)</p>}
+              {errors.title && <p className="text-sm text-destructive">{t('errors.minLength', { min: 3 })}</p>}
             </div>
             <div className="space-y-1">
               <Label>{t('commissions.description')} *</Label>
               <Textarea {...register('description', { required: true, minLength: 10 })} rows={5} />
-              {errors.description && <p className="text-sm text-destructive">مطلوب (10 أحرف على الأقل)</p>}
+              {errors.description && <p className="text-sm text-destructive">{t('errors.minLength', { min: 10 })}</p>}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label>{t('commissions.budgetMin')} (ج.م)</Label>
+                <Label>{t('commissions.budgetMin')} ({t('common.currency')})</Label>
                 <Input type="number" {...register('budget_min', { required: true })} />
-                {errors.budget_min && <p className="text-sm text-destructive">مطلوب</p>}
+                {errors.budget_min && <p className="text-sm text-destructive">{t('common.required')}</p>}
               </div>
               <div className="space-y-1">
-                <Label>{t('commissions.budgetMax')} (ج.م)</Label>
+                <Label>{t('commissions.budgetMax')} ({t('common.currency')})</Label>
                 <Input type="number" {...register('budget_max', { required: true })} />
-                {errors.budget_max && <p className="text-sm text-destructive">مطلوب</p>}
+                {errors.budget_max && <p className="text-sm text-destructive">{t('common.required')}</p>}
               </div>
             </div>
             <div className="space-y-1">

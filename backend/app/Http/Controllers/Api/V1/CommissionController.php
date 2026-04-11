@@ -6,7 +6,9 @@ use App\Helpers\ImageHelper;
 use App\Models\CommissionNegotiation;
 use App\Models\CommissionRequest;
 use App\Models\Conversation;
+use App\Models\User;
 use App\Models\Wallet;
+use App\Services\NotificationService;
 use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +17,10 @@ use Illuminate\Validation\Rule;
 
 class CommissionController extends ApiController
 {
-    public function __construct(private WalletService $walletService) {}
+    public function __construct(
+        private WalletService $walletService,
+        private NotificationService $notificationService,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -96,6 +101,16 @@ class CommissionController extends ApiController
             'artist_id'    => $data['artist_id'],
         ]);
 
+        // Notify artist of new commission request
+        $artist = User::find($data['artist_id']);
+        if ($artist) {
+            $this->notificationService->send($artist, 'new_commission', [
+                'title'         => 'New Commission Request',
+                'body'          => "{$request->user()->name} sent you a commission request: {$commission->title}",
+                'commission_id' => $commission->id,
+            ]);
+        }
+
         return $this->created($this->commissionResource($commission), 'Commission request submitted.');
     }
 
@@ -138,6 +153,22 @@ class CommissionController extends ApiController
             'message'        => $data['message'] ?? null,
         ]);
 
+        // Notify buyer of artist's response
+        $buyer = User::find($commission->buyer_id);
+        if ($buyer) {
+            $actionText = match ($data['action']) {
+                'accept'        => 'accepted',
+                'decline'       => 'declined',
+                'counter_offer' => 'sent a counter-offer for',
+            };
+            $this->notificationService->send($buyer, 'commission_response', [
+                'title'         => 'Commission Updated',
+                'body'          => "{$user->name} {$actionText} your commission: {$commission->title}",
+                'commission_id' => $commission->id,
+                'action'        => $data['action'],
+            ]);
+        }
+
         return $this->success($this->commissionResource($commission->fresh(['buyer', 'artist', 'negotiations.sender'])));
     }
 
@@ -160,6 +191,16 @@ class CommissionController extends ApiController
             'type'      => 'message',
             'message'   => $request->input('message', 'Work has been delivered. Please review.'),
         ]);
+
+        // Notify buyer that work has been delivered
+        $buyer = User::find($commission->buyer_id);
+        if ($buyer) {
+            $this->notificationService->send($buyer, 'commission_delivered', [
+                'title'         => 'Commission Delivered',
+                'body'          => "Your commission \"{$commission->title}\" has been delivered. Please review.",
+                'commission_id' => $commission->id,
+            ]);
+        }
 
         return $this->success($this->commissionResource($commission->fresh()), 'Marked as delivered.');
     }
@@ -191,6 +232,17 @@ class CommissionController extends ApiController
                 );
             }
         });
+
+        // Notify artist that delivery was confirmed and funds released
+        $artist = User::find($commission->artist_id);
+        if ($artist) {
+            $this->notificationService->send($artist, 'payment_received', [
+                'title'         => 'Payment Released',
+                'body'          => "Payment for commission \"{$commission->title}\" has been released to your wallet.",
+                'commission_id' => $commission->id,
+                'amount'        => $commission->agreed_price,
+            ]);
+        }
 
         return $this->success($this->commissionResource($commission->fresh()), 'Delivery confirmed. Funds released to artist.');
     }

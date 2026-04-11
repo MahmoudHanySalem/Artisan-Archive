@@ -213,13 +213,17 @@ export interface WithdrawalRequest {
 
 export interface RefundRequest {
   id: number;
-  order_id: number;
+  order_id?: number;
+  commission_id?: number;
   buyer_id: number;
   reason_category: string;
   description?: string;
   status: 'open' | 'admin_review' | 'approved' | 'rejected';
   admin_note?: string;
+  resolved_at?: string;
   created_at: string;
+  order?: { id: number; order_number: string; total_egp: number };
+  commission?: { id: number; title: string };
 }
 
 export interface AppNotification {

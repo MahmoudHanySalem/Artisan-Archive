@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Bell } from 'lucide-react';
 import { useNotifications } from '@/hooks/useNotifications';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,21 @@ import { cn } from '@/lib/utils';
 
 export default function NotificationsPage() {
   const t = useTranslations();
-  const { notifications, markRead, markAllRead } = useNotifications();
+  const locale = useLocale();
+  const { notifications, isLoading, markRead, markAllRead } = useNotifications();
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8">
+        <div className="h-8 w-48 bg-muted rounded animate-pulse mb-6" />
+        <div className="space-y-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="h-20 bg-muted rounded-xl animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
@@ -43,7 +57,7 @@ export default function NotificationsPage() {
                   <p className="font-medium text-sm">{n.title}</p>
                   <p className="text-sm text-muted-foreground">{n.body}</p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {new Date(n.created_at).toLocaleString('ar-EG')}
+                    {new Date(n.created_at).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US')}
                   </p>
                 </div>
               </div>

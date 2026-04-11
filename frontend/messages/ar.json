@@ -22,7 +22,8 @@
     "currency": "ج.م",
     "or": "أو",
     "send": "إرسال",
-    "required": "مطلوب"
+    "required": "مطلوب",
+    "footerTagline": "منصة المنتجات اليدوية المصرية"
   },
   "nav": {
     "home": "الرئيسية",
@@ -53,7 +54,8 @@
     "artist": "فنان / حرفي",
     "loginSuccess": "تم تسجيل الدخول بنجاح",
     "registerSuccess": "تم إنشاء الحساب بنجاح",
-    "logoutSuccess": "تم تسجيل الخروج"
+    "logoutSuccess": "تم تسجيل الخروج",
+    "googleLoginFailed": "فشل تسجيل الدخول بحساب جوجل"
   },
   "products": {
     "title": "المنتجات",
@@ -167,7 +169,8 @@
     "typeMessage": "اكتب رسالة...",
     "send": "إرسال",
     "noConversations": "لا توجد محادثات",
-    "attachFile": "إرفاق ملف"
+    "attachFile": "إرفاق ملف",
+    "selectConversation": "اختر محادثة للبدء"
   },
   "wallet": {
     "title": "المحفظة",
@@ -186,13 +189,25 @@
   },
   "refunds": {
     "title": "طلب استرداد",
+    "listTitle": "طلبات الاسترداد",
     "orderLabel": "رقم الطلب",
+    "commissionLabel": "التكليف",
     "reason": "سبب الاسترداد",
     "selectReason": "اختر السبب",
     "description": "التفاصيل",
     "submit": "تقديم طلب",
     "submitted": "تم تقديم طلب الاسترداد",
-    "requiredMin": "مطلوب (10 أحرف على الأقل)"
+    "requiredMin": "مطلوب (10 أحرف على الأقل)",
+    "open": "مفتوح",
+    "approved": "تمت الموافقة",
+    "rejected": "مرفوض",
+    "admin_review": "قيد المراجعة",
+    "item_not_as_described": "المنتج مختلف عن الوصف",
+    "not_delivered": "لم يتم التسليم",
+    "quality_issue": "مشكلة في الجودة",
+    "wrong_item": "منتج خاطئ",
+    "other": "أخرى",
+    "noRefunds": "لا توجد طلبات استرداد"
   },
   "chatbot": {
     "title": "المساعد الذكي",
@@ -229,12 +244,47 @@
     "aboutArtisan": "عن الحرفي",
     "artisanProducts": "منتجات الحرفي",
     "requestCommission": "طلب تكليف",
-    "coursesComingSoon": "الكورسات والشهادات — قريباً في الإصدار القادم"
+    "coursesComingSoon": "الكورسات والشهادات — قريباً في الإصدار القادم",
+    "editProduct": "تعديل المنتج",
+    "productUpdated": "تم تحديث المنتج بنجاح",
+    "productDeleted": "تم حذف المنتج",
+    "imageDeleted": "تم حذف الصورة",
+    "currentImages": "الصور الحالية",
+    "addMoreImages": "إضافة صور جديدة",
+    "saveChanges": "حفظ التغييرات",
+    "stock": "المخزون"
   },
   "notifications": {
     "title": "الإشعارات",
     "markAllRead": "تعليم الكل كمقروء",
     "noNotifications": "لا توجد إشعارات"
+  },
+  "profile": {
+    "title": "ملفي الشخصي",
+    "editProfile": "تعديل الملف الشخصي",
+    "name": "الاسم الكامل",
+    "email": "البريد الإلكتروني",
+    "phone": "الهاتف",
+    "governorate": "المحافظة",
+    "bio": "نبذة تعريفية",
+    "avatar": "صورة الملف الشخصي",
+    "changeAvatar": "تغيير الصورة",
+    "changePassword": "تغيير كلمة المرور",
+    "currentPassword": "كلمة المرور الحالية",
+    "newPassword": "كلمة المرور الجديدة",
+    "confirmPassword": "تأكيد كلمة المرور",
+    "profileUpdated": "تم تحديث الملف الشخصي",
+    "passwordChanged": "تم تغيير كلمة المرور",
+    "passwordConfirmation": "تأكيد كلمة المرور الجديدة"
+  },
+  "password": {
+    "forgot": "نسيت كلمة المرور",
+    "reset": "إعادة تعيين كلمة المرور",
+    "sendLink": "إرسال رابط الإعادة",
+    "linkSent": "إذا كان البريد مسجلاً، تم إرسال رابط إعادة التعيين.",
+    "newPassword": "كلمة المرور الجديدة",
+    "confirmPassword": "تأكيد كلمة المرور",
+    "resetSuccess": "تم إعادة تعيين كلمة المرور. يرجى تسجيل الدخول."
   },
   "errors": {
     "required": "هذا الحقل مطلوب",

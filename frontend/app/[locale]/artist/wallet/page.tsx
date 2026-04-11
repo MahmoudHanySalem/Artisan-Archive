@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { toast } from 'sonner';
 import api from '@/lib/axios';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,11 +20,12 @@ import type { ApiError } from '@/types/api';
 
 export default function ArtistWalletPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const [amount, setAmount] = useState('');
   const [open, setOpen] = useState(false);
 
-  const { data: wallet } = useQuery({
+  const { data: wallet, isLoading: walletLoading } = useQuery({
     queryKey: ['wallet'],
     queryFn: async () => {
       const { data } = await api.get<ApiResponse<Wallet>>('/wallet');
@@ -32,7 +33,7 @@ export default function ArtistWalletPage() {
     },
   });
 
-  const { data: transactions } = useQuery({
+  const { data: transactions, isLoading: txLoading } = useQuery({
     queryKey: ['wallet-transactions'],
     queryFn: async () => {
       const { data } = await api.get<ApiResponse<WalletTransaction[]>>('/wallet/transactions');
@@ -59,6 +60,27 @@ export default function ArtistWalletPage() {
     commission: t('wallet.txCommission'),
   };
 
+  const isLoading = walletLoading || txLoading;
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
+        <div className="h-8 w-40 bg-muted rounded animate-pulse" />
+        <div className="grid grid-cols-2 gap-4">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <div key={i} className="h-28 bg-muted rounded-xl animate-pulse" />
+          ))}
+        </div>
+        <div className="h-10 w-32 bg-muted rounded animate-pulse" />
+        <div className="space-y-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-16 bg-muted rounded-lg animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
       <h1 className="text-2xl font-bold">{t('wallet.title')}</h1>
@@ -68,7 +90,7 @@ export default function ArtistWalletPage() {
           <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">{t('wallet.available')}</CardTitle></CardHeader>
           <CardContent>
             <p className="text-3xl font-bold text-green-600">
-              {wallet?.available_balance?.toLocaleString('ar-EG') ?? '0'} {t('common.currency')}
+              {wallet?.available_balance?.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US') ?? '0'} {t('common.currency')}
             </p>
           </CardContent>
         </Card>
@@ -76,7 +98,7 @@ export default function ArtistWalletPage() {
           <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">{t('wallet.pending')}</CardTitle></CardHeader>
           <CardContent>
             <p className="text-3xl font-bold text-yellow-600">
-              {wallet?.pending_balance?.toLocaleString('ar-EG') ?? '0'} {t('common.currency')}
+              {wallet?.pending_balance?.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US') ?? '0'} {t('common.currency')}
             </p>
           </CardContent>
         </Card>
@@ -93,7 +115,7 @@ export default function ArtistWalletPage() {
               <Label>{t('wallet.withdrawAmount')}</Label>
               <Input type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
-            <p className="text-sm text-muted-foreground">{t('wallet.maxLimit', { amount: wallet?.available_balance?.toLocaleString('ar-EG') ?? 0, currency: t('common.currency') })}</p>
+            <p className="text-sm text-muted-foreground">{t('wallet.maxLimit', { amount: wallet?.available_balance?.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US') ?? 0, currency: t('common.currency') })}</p>
             <Button
               className="w-full"
               onClick={() => withdrawMutation.mutate(Number(amount))}
@@ -121,7 +143,7 @@ export default function ArtistWalletPage() {
                 </div>
                 <p className={`font-semibold ${tx.type === 'credit' || tx.type === 'release' ? 'text-green-600' : 'text-destructive'}`}>
                   {tx.type === 'credit' || tx.type === 'release' ? '+' : '-'}
-                  {tx.amount.toLocaleString('ar-EG')} {t('common.currency')}
+                  {tx.amount.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US')} {t('common.currency')}
                 </p>
               </div>
             ))

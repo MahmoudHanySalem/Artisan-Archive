@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Plus } from 'lucide-react';
 import api from '@/lib/axios';
@@ -19,6 +19,7 @@ const statusVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'o
 
 export default function CommissionsPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const { user } = useAuthStore();
 
   const { data: commissions, isLoading } = useQuery({
@@ -62,9 +63,9 @@ export default function CommissionsPage() {
                 </div>
                 <div className="flex gap-4 text-sm text-muted-foreground">
                   {c.budget_min && c.budget_max && (
-                    <span>{c.budget_min.toLocaleString('ar-EG')} – {c.budget_max.toLocaleString('ar-EG')} {t('common.currency')}</span>
+                    <span>{c.budget_min.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US')} – {c.budget_max.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US')} {t('common.currency')}</span>
                   )}
-                  {c.deadline && <span>الموعد: {new Date(c.deadline).toLocaleDateString('ar-EG')}</span>}
+                  {c.deadline && <span>{t('commissions.deadline')}: {new Date(c.deadline).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US')}</span>}
                 </div>
               </div>
             </Link>

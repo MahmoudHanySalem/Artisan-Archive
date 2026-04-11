@@ -17,6 +17,8 @@ use App\Http\Controllers\Api\V1\RefundController;
 use App\Http\Controllers\Api\V1\ChatbotController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ArtistProfileController;
+use App\Http\Controllers\Api\V1\PasswordResetController;
+use App\Http\Controllers\Api\V1\UserProfileController;
 use App\Http\Controllers\Api\V1\StubController;
 
 /*
@@ -31,6 +33,8 @@ Route::prefix('auth')->group(function () {
     Route::post('login', [AuthController::class, 'login']);
     Route::get('google/redirect', [GoogleOAuthController::class, 'redirect']);
     Route::get('google/callback', [GoogleOAuthController::class, 'callback']);
+    Route::post('password/forgot', [PasswordResetController::class, 'sendResetLink']);
+    Route::post('password/reset', [PasswordResetController::class, 'reset']);
 });
 
 // ── Public routes ──────────────────────────────────────────────────────────
@@ -47,6 +51,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Auth
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::get('auth/user', [AuthController::class, 'user']);
+
+    // User profile (all users)
+    Route::get('profile', [UserProfileController::class, 'show']);
+    Route::post('profile', [UserProfileController::class, 'update']);
+    Route::post('profile/change-password', [UserProfileController::class, 'changePassword']);
 
     // Products (artist-owned)
     Route::post('products', [ProductController::class, 'store']);
@@ -96,7 +105,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Payments
     Route::post('payments/stripe/intent', [PaymentController::class, 'createStripeIntent']);
-    Route::post('payments/stripe/webhook', [PaymentController::class, 'stripeWebhook']);
     Route::post('payments/paypal/create', [PaymentController::class, 'createPayPalOrder']);
     Route::post('payments/paypal/capture', [PaymentController::class, 'capturePayPalOrder']);
 
@@ -119,6 +127,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('artist/dashboard', [ArtistProfileController::class, 'dashboard']);
     Route::get('artist/products', [ProductController::class, 'artistProducts']);
 });
+
+// ── Stripe webhook (no auth — uses signature verification) ──────────────────
+Route::post('payments/stripe/webhook', [PaymentController::class, 'stripeWebhook']);
 
 // ── Admin routes (refund & withdrawal decisions) ───────────────────────────
 Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {

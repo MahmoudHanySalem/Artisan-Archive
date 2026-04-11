@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import api from '@/lib/axios';
 import { useAuthStore } from '@/stores/authStore';
 import { getEcho } from '@/lib/echo';
@@ -13,7 +14,7 @@ export function useNotifications() {
   const queryClient = useQueryClient();
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const { data: notifications } = useQuery({
+  const { data: notifications, isLoading } = useQuery({
     queryKey: ['notifications'],
     queryFn: async () => {
       const { data } = await api.get<ApiResponse<AppNotification[]>>('/notifications');
@@ -30,8 +31,11 @@ export function useNotifications() {
     if (!user || !token) return;
     const echo = getEcho();
     const channel = echo.private(`user.${user.id}`);
-    channel.listen('.NotificationSent', () => {
+    channel.listen('.NotificationReceived', (data: { title?: string; body?: string }) => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      if (data.title) {
+        toast.info(data.title, { description: data.body });
+      }
     });
     return () => echo.leave(`user.${user.id}`);
   }, [user, token, queryClient]);
@@ -49,6 +53,7 @@ export function useNotifications() {
   return {
     notifications: notifications ?? [],
     unreadCount,
+    isLoading,
     markRead: markReadMutation.mutate,
     markAllRead: markAllReadMutation.mutate,
   };

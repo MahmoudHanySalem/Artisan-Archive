@@ -173,7 +173,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
           </div>
 
           <p className="text-3xl font-bold text-primary">
-            {product.price.toLocaleString('ar-EG')} {t('common.currency')}
+            {product.price.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US')} {t('common.currency')}
           </p>
 
           {product.description && (

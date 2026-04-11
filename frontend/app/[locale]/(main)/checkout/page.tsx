@@ -6,6 +6,8 @@ import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { loadStripe } from '@stripe/stripe-js';
+import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import api from '@/lib/axios';
 import { useCart } from '@/hooks/useCart';
 import { useCartStore } from '@/stores/cartStore';
@@ -15,7 +17,6 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { ApiResponse } from '@/types/api';
-import type { Order } from '@/types/models';
 import type { ApiError } from '@/types/api';
 
 interface ShippingForm {
@@ -28,38 +29,108 @@ interface ShippingForm {
 
 type PaymentMethod = 'stripe' | 'paypal' | 'cod';
 
-export default function CheckoutPage() {
+const stripePromise = process.env.NEXT_PUBLIC_STRIPE_KEY
+  ? loadStripe(process.env.NEXT_PUBLIC_STRIPE_KEY)
+  : null;
+
+function CheckoutForm() {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
   const clearCartStore = useCartStore((s) => s.clear);
   const { cart } = useCart();
+  const stripe = useStripe();
+  const elements = useElements();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
+  const [processing, setProcessing] = useState(false);
 
   const items = cart?.items ?? [];
   const total = cart?.total ?? items.reduce((s, i) => s + (i.product?.price ?? 0) * i.quantity, 0);
 
   const { register, handleSubmit, formState: { errors } } = useForm<ShippingForm>();
 
-  const orderMutation = useMutation({
-    mutationFn: (payload: { shipping_address: ShippingForm; payment_method: PaymentMethod }) =>
-      api.post<ApiResponse<{ order: Order; payment_url?: string }>>('/orders', payload),
-    onSuccess: ({ data }) => {
-      if (paymentMethod !== 'cod' && data.data.payment_url) {
-        window.location.href = data.data.payment_url;
-        return;
-      }
-      clearCartStore();
-      queryClient.setQueryData(['cart'], { id: null, items: [], total: 0 });
-      toast.success(t('checkout.orderPlaced'));
-      router.push(`/${locale}/orders`);
-    },
-    onError: (e: ApiError) => toast.error(e.response?.data?.message ?? t('errors.serverError')),
-  });
+  const handleOrderSuccess = () => {
+    clearCartStore();
+    queryClient.setQueryData(['cart'], { id: null, items: [], total: 0 });
+    queryClient.invalidateQueries({ queryKey: ['cart'] });
+    toast.success(t('checkout.orderPlaced'));
+    router.push(`/${locale}/orders`);
+  };
 
-  const onSubmit = (values: ShippingForm) => {
-    orderMutation.mutate({ shipping_address: values, payment_method: paymentMethod });
+  const onSubmit = async (values: ShippingForm) => {
+    setProcessing(true);
+
+    try {
+      if (paymentMethod === 'cod') {
+        await api.post('/orders', {
+          shipping_address: values,
+          payment_method: 'cod',
+        });
+        handleOrderSuccess();
+      } else if (paymentMethod === 'stripe') {
+        if (!stripe || !elements) {
+          toast.error('Stripe not loaded');
+          setProcessing(false);
+          return;
+        }
+
+        // 1. Create payment intent
+        const { data: intentData } = await api.post<ApiResponse<{ client_secret: string; payment_intent_id: string }>>('/payments/stripe/intent', {
+          amount: total,
+        });
+
+        // 2. Confirm card payment
+        const cardElement = elements.getElement(CardElement);
+        if (!cardElement) {
+          toast.error('Card element not found');
+          setProcessing(false);
+          return;
+        }
+
+        const { error, paymentIntent } = await stripe.confirmCardPayment(intentData.data.client_secret, {
+          payment_method: { card: cardElement },
+        });
+
+        if (error) {
+          toast.error(error.message ?? 'Payment failed');
+          setProcessing(false);
+          return;
+        }
+
+        if (paymentIntent?.status === 'succeeded') {
+          // 3. Create order with payment intent ID
+          await api.post('/orders', {
+            shipping_address: values,
+            payment_method: 'stripe',
+            stripe_payment_intent_id: paymentIntent.id,
+          });
+          handleOrderSuccess();
+        }
+      } else if (paymentMethod === 'paypal') {
+        // 1. Create PayPal order
+        const { data: paypalData } = await api.post<ApiResponse<{ order_id: string; approve_url: string | null }>>('/payments/paypal/create', {
+          amount: total,
+        });
+
+        if (paypalData.data.approve_url) {
+          // Store shipping data in sessionStorage for the return
+          sessionStorage.setItem('pending_paypal_order', JSON.stringify({
+            shipping_address: values,
+            paypal_order_id: paypalData.data.order_id,
+          }));
+          // 2. Redirect to PayPal approval
+          window.location.href = paypalData.data.approve_url;
+        } else {
+          toast.error('PayPal redirect URL not available');
+        }
+      }
+    } catch (e) {
+      const err = e as ApiError;
+      toast.error(err.response?.data?.message ?? t('errors.serverError'));
+    } finally {
+      setProcessing(false);
+    }
   };
 
   const paymentOptions: { value: PaymentMethod; label: string }[] = [
@@ -113,7 +184,7 @@ export default function CheckoutPage() {
           {/* Payment */}
           <Card>
             <CardHeader><CardTitle>{t('checkout.paymentMethod')}</CardTitle></CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent className="space-y-3">
               {paymentOptions.map((opt) => (
                 <label key={opt.value} className={`flex items-center gap-3 rounded-lg border-2 p-3 cursor-pointer transition-colors ${paymentMethod === opt.value ? 'border-primary bg-primary/5' : 'border-border'}`}>
                   <input type="radio" name="payment" value={opt.value} checked={paymentMethod === opt.value} onChange={() => setPaymentMethod(opt.value)} className="sr-only" />
@@ -123,6 +194,24 @@ export default function CheckoutPage() {
                   <span className="text-sm font-medium">{opt.label}</span>
                 </label>
               ))}
+
+              {/* Stripe Card Element */}
+              {paymentMethod === 'stripe' && (
+                <div className="mt-4 p-4 rounded-lg border bg-background">
+                  <CardElement
+                    options={{
+                      style: {
+                        base: {
+                          fontSize: '16px',
+                          color: '#424770',
+                          '::placeholder': { color: '#aab7c4' },
+                        },
+                        invalid: { color: '#9e2146' },
+                      },
+                    }}
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -134,20 +223,28 @@ export default function CheckoutPage() {
             {items.map((item) => (
               <div key={item.id} className="flex justify-between text-sm">
                 <span className="truncate me-2">{item.product?.title} x {item.quantity}</span>
-                <span className="flex-shrink-0">{((item.product?.price ?? 0) * item.quantity).toLocaleString('ar-EG')}</span>
+                <span className="flex-shrink-0">{((item.product?.price ?? 0) * item.quantity).toLocaleString()}</span>
               </div>
             ))}
             <Separator />
             <div className="flex justify-between font-semibold">
               <span>{t('cart.total')}</span>
-              <span>{total.toLocaleString('ar-EG')} {t('common.currency')}</span>
+              <span>{total.toLocaleString()} {t('common.currency')}</span>
             </div>
-            <Button type="submit" form="checkout-form" className="w-full" disabled={orderMutation.isPending || items.length === 0}>
-              {orderMutation.isPending ? t('common.loading') : t('checkout.placeOrder')}
+            <Button type="submit" form="checkout-form" className="w-full" disabled={processing || items.length === 0}>
+              {processing ? t('common.loading') : t('checkout.placeOrder')}
             </Button>
           </CardContent>
         </Card>
       </div>
     </div>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Elements stripe={stripePromise}>
+      <CheckoutForm />
+    </Elements>
   );
 }

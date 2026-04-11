@@ -22,7 +22,8 @@
     "currency": "EGP",
     "or": "or",
     "send": "Send",
-    "required": "Required"
+    "required": "Required",
+    "footerTagline": "Egyptian Handmade Products Platform"
   },
   "nav": {
     "home": "Home",
@@ -53,7 +54,8 @@
     "artist": "Artist / Artisan",
     "loginSuccess": "Logged in successfully",
     "registerSuccess": "Account created successfully",
-    "logoutSuccess": "Logged out"
+    "logoutSuccess": "Logged out",
+    "googleLoginFailed": "Google login failed"
   },
   "products": {
     "title": "Products",
@@ -167,7 +169,8 @@
     "typeMessage": "Type a message...",
     "send": "Send",
     "noConversations": "No conversations yet",
-    "attachFile": "Attach file"
+    "attachFile": "Attach file",
+    "selectConversation": "Select a conversation to start"
   },
   "wallet": {
     "title": "Wallet",
@@ -186,13 +189,25 @@
   },
   "refunds": {
     "title": "Request Refund",
+    "listTitle": "My Refund Requests",
     "orderLabel": "Order Number",
+    "commissionLabel": "Commission",
     "reason": "Reason",
     "selectReason": "Select reason",
     "description": "Details",
     "submit": "Submit Request",
     "submitted": "Refund request submitted",
-    "requiredMin": "Required (min 10 characters)"
+    "requiredMin": "Required (min 10 characters)",
+    "open": "Open",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "admin_review": "Under Review",
+    "item_not_as_described": "Item not as described",
+    "not_delivered": "Not delivered",
+    "quality_issue": "Quality issue",
+    "wrong_item": "Wrong item",
+    "other": "Other",
+    "noRefunds": "No refund requests"
   },
   "chatbot": {
     "title": "AI Assistant",
@@ -229,12 +244,47 @@
     "aboutArtisan": "About the Artisan",
     "artisanProducts": "Artisan's Products",
     "requestCommission": "Request Commission",
-    "coursesComingSoon": "Courses & Certificates — Coming soon in the next release"
+    "coursesComingSoon": "Courses & Certificates — Coming soon in the next release",
+    "editProduct": "Edit Product",
+    "productUpdated": "Product updated successfully",
+    "productDeleted": "Product deleted",
+    "imageDeleted": "Image deleted",
+    "currentImages": "Current Images",
+    "addMoreImages": "Add More Images",
+    "saveChanges": "Save Changes",
+    "stock": "Stock"
   },
   "notifications": {
     "title": "Notifications",
     "markAllRead": "Mark all as read",
     "noNotifications": "No notifications"
+  },
+  "profile": {
+    "title": "My Profile",
+    "editProfile": "Edit Profile",
+    "name": "Full Name",
+    "email": "Email",
+    "phone": "Phone",
+    "governorate": "Governorate",
+    "bio": "Bio",
+    "avatar": "Profile Photo",
+    "changeAvatar": "Change Photo",
+    "changePassword": "Change Password",
+    "currentPassword": "Current Password",
+    "newPassword": "New Password",
+    "confirmPassword": "Confirm Password",
+    "profileUpdated": "Profile updated",
+    "passwordChanged": "Password changed",
+    "passwordConfirmation": "Confirm New Password"
+  },
+  "password": {
+    "forgot": "Forgot Password",
+    "reset": "Reset Password",
+    "sendLink": "Send Reset Link",
+    "linkSent": "If that email exists, a reset link has been sent.",
+    "newPassword": "New Password",
+    "confirmPassword": "Confirm Password",
+    "resetSuccess": "Password has been reset. Please log in."
   },
   "errors": {
     "required": "This field is required",

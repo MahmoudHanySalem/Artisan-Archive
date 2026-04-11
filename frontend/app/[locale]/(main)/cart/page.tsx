@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { Minus, Plus, Trash2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { toast } from 'sonner';
 import { Link } from '@/i18n/navigation';
 import { useCart } from '@/hooks/useCart';
@@ -13,6 +13,7 @@ import type { ApiError } from '@/types/api';
 
 export default function CartPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const { cart, isLoading, updateItem, removeItem } = useCart();
   const items = cart?.items ?? [];
 
@@ -99,7 +100,7 @@ export default function CartPage() {
                     </button>
                   </div>
                   <p className="font-semibold">
-                    {((item.product?.price ?? 0) * item.quantity).toLocaleString('ar-EG')} {t('common.currency')}
+                    {((item.product?.price ?? 0) * item.quantity).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US')} {t('common.currency')}
                   </p>
                 </div>
               </div>
@@ -113,7 +114,7 @@ export default function CartPage() {
       <div className="space-y-4">
         <div className="flex justify-between text-lg font-semibold">
           <span>{t('cart.total')}</span>
-          <span>{total.toLocaleString('ar-EG')} {t('common.currency')}</span>
+          <span>{total.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US')} {t('common.currency')}</span>
         </div>
         <Link href="/checkout" className={cn(buttonVariants({ size: 'lg' }), 'w-full justify-center')}>
           {t('cart.checkout')}

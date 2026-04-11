@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Filament\Widgets;
+
+use App\Models\Order;
+use Filament\Tables;
+use Filament\Tables\Table;
+use Filament\Widgets\TableWidget as BaseWidget;
+
+class LatestOrders extends BaseWidget
+{
+    protected static ?int $sort = 1;
+
+    protected int|string|array $columnSpan = 'full';
+
+    protected static ?string $heading = 'Latest Orders';
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->query(
+                Order::query()->with('buyer')->orderByDesc('created_at')->limit(10)
+            )
+            ->columns([
+                Tables\Columns\TextColumn::make('order_number')
+                    ->label('Order #')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('buyer.name')
+                    ->label('Buyer'),
+                Tables\Columns\TextColumn::make('total_egp')
+                    ->label('Total (EGP)')
+                    ->numeric(2),
+                Tables\Columns\BadgeColumn::make('status')
+                    ->colors([
+                        'warning' => 'placed',
+                        'info'    => 'confirmed',
+                        'primary' => 'shipped',
+                        'success' => 'delivered',
+                        'danger'  => fn ($state) => in_array($state, ['cancelled', 'refunded', 'refund_requested']),
+                    ]),
+                Tables\Columns\BadgeColumn::make('payment_status')
+                    ->label('Payment')
+                    ->colors([
+                        'warning' => 'pending',
+                        'success' => 'paid',
+                        'danger'  => fn ($state) => in_array($state, ['failed', 'refunded']),
+                    ]),
+                Tables\Columns\TextColumn::make('created_at')
+                    ->dateTime('M d, Y H:i')
+                    ->sortable(),
+            ])
+            ->paginated(false);
+    }
+}

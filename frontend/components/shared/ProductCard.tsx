@@ -80,7 +80,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
           <div className="flex items-center justify-between">
             <p className="font-semibold">
-              {product.price.toLocaleString('ar-EG')} {t('common.currency')}
+              {product.price.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US')} {t('common.currency')}
             </p>
             <Button
               size="sm"

@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Mail\OrderPlacedMail;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\User;
+use App\Services\NotificationService;
 use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,7 +16,10 @@ use Illuminate\Validation\Rule;
 
 class OrderController extends ApiController
 {
-    public function __construct(private WalletService $walletService) {}
+    public function __construct(
+        private WalletService $walletService,
+        private NotificationService $notificationService,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -120,7 +126,38 @@ class OrderController extends ApiController
             return $order;
         });
 
-        return $this->created($this->orderResource($order->load(['items.product', 'buyer'])), 'Order placed.');
+        $order->load(['items.product', 'buyer']);
+
+        // Notify buyer (in-app + email)
+        $this->notificationService->sendWithEmail(
+            $request->user(),
+            'order_placed',
+            [
+                'title'        => 'Order Placed',
+                'body'         => "Your order #{$order->order_number} has been placed successfully.",
+                'order_id'     => $order->id,
+                'order_number' => $order->order_number,
+                'total_egp'    => $order->total_egp,
+                'payment_method' => $order->payment_method,
+            ],
+            OrderPlacedMail::class,
+        );
+
+        // Notify each artist who has items in this order
+        $artistIds = $order->items->pluck('artist_id')->unique();
+        foreach ($artistIds as $artistId) {
+            $artist = User::find($artistId);
+            if ($artist) {
+                $this->notificationService->send($artist, 'new_order', [
+                    'title'        => 'New Order Received',
+                    'body'         => "You received a new order #{$order->order_number}.",
+                    'order_id'     => $order->id,
+                    'order_number' => $order->order_number,
+                ]);
+            }
+        }
+
+        return $this->created($this->orderResource($order), 'Order placed.');
     }
 
     public function updateStatus(Request $request, Order $order): JsonResponse
@@ -161,6 +198,18 @@ class OrderController extends ApiController
             }
         }
 
+        // Notify buyer of status change
+        $buyer = User::find($order->buyer_id);
+        if ($buyer) {
+            $this->notificationService->send($buyer, 'order_status_updated', [
+                'title'        => 'Order Updated',
+                'body'         => "Your order #{$order->order_number} is now {$newStatus}.",
+                'order_id'     => $order->id,
+                'order_number' => $order->order_number,
+                'status'       => $newStatus,
+            ]);
+        }
+
         return $this->success($this->orderResource($order->fresh(['items.product'])), 'Order status updated.');
     }
 
@@ -188,6 +237,18 @@ class OrderController extends ApiController
                     $order->id,
                     "Payment released for order #{$order->order_number}"
                 );
+            }
+
+            // Notify artist that payment was released
+            $artist = User::find($item->artist_id);
+            if ($artist) {
+                $this->notificationService->send($artist, 'payment_received', [
+                    'title'        => 'Payment Released',
+                    'body'         => "Payment for order #{$order->order_number} has been released to your wallet.",
+                    'order_id'     => $order->id,
+                    'order_number' => $order->order_number,
+                    'amount'       => $item->subtotal_egp,
+                ]);
             }
         }
 

@@ -66,7 +66,7 @@ export default function OrdersPage() {
               </div>
 
               <div className="flex items-center justify-between">
-                <p className="font-semibold">{order.total_egp.toLocaleString('ar-EG')} {t('common.currency')}</p>
+                <p className="font-semibold">{order.total_egp.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US')} {t('common.currency')}</p>
                 <div className="flex gap-2">
                   <Link
                     href={`/orders/${order.id}`}

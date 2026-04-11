@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Package, TrendingUp, ClipboardList, Wallet } from 'lucide-react';
 import api from '@/lib/axios';
@@ -14,6 +14,7 @@ import type { Wallet as WalletType } from '@/types/models';
 
 export default function ArtistDashboardPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const { user } = useAuthStore();
 
   const { data: wallet } = useQuery({
@@ -25,8 +26,8 @@ export default function ArtistDashboardPage() {
   });
 
   const stats = [
-    { icon: Wallet, label: t('wallet.available'), value: `${wallet?.available_balance?.toLocaleString('ar-EG') ?? '0'} ${t('common.currency')}`, href: '/artist/wallet' },
-    { icon: TrendingUp, label: t('wallet.pending'), value: `${wallet?.pending_balance?.toLocaleString('ar-EG') ?? '0'} ${t('common.currency')}`, href: '/artist/wallet' },
+    { icon: Wallet, label: t('wallet.available'), value: `${wallet?.available_balance?.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US') ?? '0'} ${t('common.currency')}`, href: '/artist/wallet' },
+    { icon: TrendingUp, label: t('wallet.pending'), value: `${wallet?.pending_balance?.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US') ?? '0'} ${t('common.currency')}`, href: '/artist/wallet' },
     { icon: Package, label: t('artist.myProducts'), value: '—', href: '/artist/products' },
     { icon: ClipboardList, label: t('artist.commissionRequests'), value: '—', href: '/commissions' },
   ];

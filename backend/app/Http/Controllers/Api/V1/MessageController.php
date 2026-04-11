@@ -6,11 +6,14 @@ use App\Events\MessageSent;
 use App\Helpers\ImageHelper;
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class MessageController extends ApiController
 {
+    public function __construct(private NotificationService $notificationService) {}
     public function index(Request $request, Conversation $conversation): JsonResponse
     {
         $this->authorizeAccess($request, $conversation);
@@ -70,6 +73,19 @@ class MessageController extends ApiController
 
         // Touch conversation to update updated_at for sorting
         $conversation->touch();
+
+        // Notify the other participant
+        $recipientId = $conversation->buyer_id === $request->user()->id
+            ? $conversation->artist_id
+            : $conversation->buyer_id;
+        $recipient = User::find($recipientId);
+        if ($recipient) {
+            $this->notificationService->send($recipient, 'new_message', [
+                'title'           => 'New Message',
+                'body'            => "{$request->user()->name} sent you a message.",
+                'conversation_id' => $conversation->id,
+            ]);
+        }
 
         return $this->created($payload, 'Message sent.');
     }

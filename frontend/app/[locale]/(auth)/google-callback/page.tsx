@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
 import type { User } from '@/types/models';
@@ -11,6 +11,7 @@ export default function GoogleCallbackPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const locale = useLocale();
+  const t = useTranslations();
   const { setAuth } = useAuthStore();
 
   useEffect(() => {
@@ -21,21 +22,21 @@ export default function GoogleCallbackPage() {
       try {
         const user: User = JSON.parse(decodeURIComponent(userParam));
         setAuth(user, token);
-        toast.success('تم تسجيل الدخول بنجاح');
+        toast.success(t('auth.loginSuccess'));
         router.replace(`/${locale}`);
       } catch {
-        toast.error('فشل تسجيل الدخول بحساب جوجل');
+        toast.error(t('auth.googleLoginFailed'));
         router.replace(`/${locale}/login`);
       }
     } else {
-      toast.error('فشل تسجيل الدخول بحساب جوجل');
+      toast.error(t('auth.googleLoginFailed'));
       router.replace(`/${locale}/login`);
     }
-  }, [searchParams, router, locale, setAuth]);
+  }, [searchParams, router, locale, setAuth, t]);
 
   return (
     <div className="flex min-h-screen items-center justify-center">
-      <p className="text-muted-foreground">جاري تسجيل الدخول...</p>
+      <p className="text-muted-foreground">{t('common.loading')}</p>
     </div>
   );
 }

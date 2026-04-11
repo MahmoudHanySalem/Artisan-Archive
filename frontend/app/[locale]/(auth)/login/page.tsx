@@ -68,6 +68,11 @@ export default function LoginPage() {
           <Button type="submit" className="w-full" disabled={loginLoading}>
             {loginLoading ? t('common.loading') : t('auth.login')}
           </Button>
+          <p className="text-end">
+            <Link href="/forgot-password" className="text-sm text-muted-foreground hover:text-primary">
+              {t('auth.forgotPassword')}
+            </Link>
+          </p>
         </form>
 
         <div className="relative my-4">

@@ -2,15 +2,21 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Mail\WithdrawalProcessedMail;
+use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WithdrawalRequest;
+use App\Services\NotificationService;
 use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class WalletController extends ApiController
 {
-    public function __construct(private WalletService $walletService) {}
+    public function __construct(
+        private WalletService $walletService,
+        private NotificationService $notificationService,
+    ) {}
 
     public function show(Request $request): JsonResponse
     {
@@ -119,6 +125,23 @@ class WalletController extends ApiController
             'admin_note'   => $data['admin_note'] ?? null,
             'processed_at' => now(),
         ]);
+
+        // Notify artist via in-app + email
+        $artist = User::find($withdrawal->wallet->artist_id);
+        if ($artist) {
+            $this->notificationService->sendWithEmail(
+                $artist,
+                'withdrawal_processed',
+                [
+                    'title'      => 'Withdrawal ' . ucfirst($data['status']),
+                    'body'       => "Your withdrawal request for {$withdrawal->amount} EGP has been {$data['status']}.",
+                    'amount'     => $withdrawal->amount,
+                    'status'     => $data['status'],
+                    'admin_note' => $data['admin_note'] ?? null,
+                ],
+                WithdrawalProcessedMail::class,
+            );
+        }
 
         return $this->success([
             'id'     => $withdrawal->id,

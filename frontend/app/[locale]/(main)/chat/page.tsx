@@ -146,11 +146,19 @@ export default function ChatPage() {
                   <div key={msg.id} className={cn('flex', isMe ? 'justify-end' : 'justify-start')}>
                     <div className={cn('max-w-xs rounded-2xl px-4 py-2 text-sm', isMe ? 'bg-primary text-primary-foreground rounded-ee-sm' : 'bg-muted rounded-es-sm')}>
                       {msg.body}
-                      {msg.attachments?.map((a) => (
-                        <a key={a.id} href={`${process.env.NEXT_PUBLIC_STORAGE_URL}/${a.file_path}`} target="_blank" rel="noopener noreferrer" className="block mt-1 underline text-xs">
-                          {a.original_name}
-                        </a>
-                      ))}
+                      {msg.attachments?.map((a) => {
+                        const url = a.url ?? `${process.env.NEXT_PUBLIC_STORAGE_URL}/${a.file_path}`;
+                        const isImage = a.type === 'image';
+                        return isImage ? (
+                          <a key={a.id} href={url} target="_blank" rel="noopener noreferrer" className="block mt-2">
+                            <img src={url} alt={a.original_name ?? 'image'} className="max-w-full max-h-48 rounded-lg object-cover" />
+                          </a>
+                        ) : (
+                          <a key={a.id} href={url} target="_blank" rel="noopener noreferrer" className="block mt-1 underline text-xs">
+                            {a.original_name}
+                          </a>
+                        );
+                      })}
                     </div>
                   </div>
                 );
@@ -177,7 +185,7 @@ export default function ChatPage() {
           </>
         ) : (
           <div className="flex flex-1 items-center justify-center text-muted-foreground">
-            اختر محادثة للبدء
+            {t('chat.selectConversation')}
           </div>
         )}
       </div>

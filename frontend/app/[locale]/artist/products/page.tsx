@@ -29,7 +29,7 @@ export default function ArtistProductsPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.delete(`/products/${id}`),
     onSuccess: () => {
-      toast.success('تم حذف المنتج');
+      toast.success(t('artist.productDeleted'));
       queryClient.invalidateQueries({ queryKey: ['artist-products'] });
     },
     onError: (e: ApiError) => toast.error(e.response?.data?.message ?? t('errors.serverError')),
@@ -71,7 +71,7 @@ export default function ArtistProductsPage() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">{p.title}</p>
                   <p className="text-sm text-muted-foreground">
-                    {p.price.toLocaleString('ar-EG')} {t('common.currency')} · مخزون: {p.stock}
+                    {p.price.toLocaleString()} {t('common.currency')} · {t('artist.stock')}: {p.stock}
                   </p>
                 </div>
                 <Badge variant={p.status === 'active' ? 'default' : 'secondary'}>{p.status}</Badge>

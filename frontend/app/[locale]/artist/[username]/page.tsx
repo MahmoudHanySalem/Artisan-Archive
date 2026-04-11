@@ -111,7 +111,7 @@ export default function ArtistProfilePage({ params }: { params: Promise<{ userna
       {/* Specialties */}
       {(artist.artist_profile?.specialties ?? []).length > 0 && (
         <div>
-          <h2 className="font-semibold mb-3">التخصصات</h2>
+          <h2 className="font-semibold mb-3">{t('artist.specialties')}</h2>
           <div className="flex flex-wrap gap-2">
             {artist.artist_profile!.specialties!.map((s) => (
               <Badge key={s} variant="outline">{s}</Badge>
