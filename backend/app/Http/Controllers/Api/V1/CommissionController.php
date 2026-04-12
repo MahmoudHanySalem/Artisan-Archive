@@ -54,6 +54,18 @@ class CommissionController extends ApiController
     {
         $data = $request->validated();
 
+        // Infer artist_id from service when not explicitly provided
+        if (empty($data['artist_id']) && ! empty($data['service_id'])) {
+            $service = \App\Models\ArtistService::find($data['service_id']);
+            if ($service) {
+                $data['artist_id'] = $service->artist_id;
+            }
+        }
+
+        if (empty($data['artist_id'])) {
+            return $this->error('The artist id field is required.', 422);
+        }
+
         $artist = \App\Models\User::findOrFail($data['artist_id']);
         if (! $artist->isArtist()) {
             return $this->error('The selected user is not an artist.', 422);
@@ -121,7 +133,7 @@ class CommissionController extends ApiController
             $commission->update(['agreed_price' => $commission->budget_max]);
         }
 
-        if ($data['action'] === 'accept' && $data['price_offer'] ?? false) {
+        if ($data['action'] === 'accept' && ! empty($data['price_offer'])) {
             $commission->update(['agreed_price' => $data['price_offer']]);
         }
 

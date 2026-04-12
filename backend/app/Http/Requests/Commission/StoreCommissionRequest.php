@@ -14,7 +14,7 @@ class StoreCommissionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'artist_id'   => ['required', 'exists:users,id'],
+            'artist_id'   => ['nullable', 'exists:users,id'],
             'service_id'  => ['nullable', 'exists:artist_services,id'],
             'title'       => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],

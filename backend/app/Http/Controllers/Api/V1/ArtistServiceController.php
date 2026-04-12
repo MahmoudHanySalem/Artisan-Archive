@@ -165,6 +165,7 @@ class ArtistServiceController extends ApiController
 
         $data = [
             'id'             => $service->id,
+            'artist_id'      => $service->artist_id,
             'title'          => $service->title,
             'description'    => $service->description,
             'price_min'      => $service->price_min,

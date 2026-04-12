@@ -36,6 +36,7 @@ export default function CommissionDetailPage({ params }: { params: Promise<{ id:
   const { user } = useAuthStore();
   const [message, setMessage] = useState('');
   const [priceOffer, setPriceOffer] = useState('');
+  const [deadlineOffer, setDeadlineOffer] = useState('');
 
   const { data: commission, isLoading } = useQuery({
     queryKey: ['commissions', id],
@@ -53,6 +54,7 @@ export default function CommissionDetailPage({ params }: { params: Promise<{ id:
       queryClient.invalidateQueries({ queryKey: ['commissions', id] });
       setMessage('');
       setPriceOffer('');
+      setDeadlineOffer('');
     },
     onError: (e: ApiError) => toast.error(e.response?.data?.message ?? t('errors.serverError')),
   });
@@ -148,20 +150,26 @@ export default function CommissionDetailPage({ params }: { params: Promise<{ id:
             onChange={(e) => setMessage(e.target.value)}
             rows={3}
           />
-          <div className="space-y-1">
-            <Label>{t('commissions.offerPrice')}</Label>
-            <Input type="number" value={priceOffer} onChange={(e) => setPriceOffer(e.target.value)} />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label>{t('commissions.offerPrice')}</Label>
+              <Input type="number" value={priceOffer} onChange={(e) => setPriceOffer(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>{t('commissions.deadline')}</Label>
+              <Input type="date" value={deadlineOffer} onChange={(e) => setDeadlineOffer(e.target.value)} />
+            </div>
           </div>
           <div className="flex gap-2">
             <Button
-              onClick={() => respondMutation.mutate({ action: 'accept', message, price_offer: priceOffer ? Number(priceOffer) : undefined })}
+              onClick={() => respondMutation.mutate({ action: 'accept', message, price_offer: priceOffer ? Number(priceOffer) : undefined, deadline_offer: deadlineOffer || undefined })}
               disabled={respondMutation.isPending}
             >
               {t('commissions.accept')}
             </Button>
             <Button
               variant="outline"
-              onClick={() => respondMutation.mutate({ action: 'counter', message, price_offer: priceOffer ? Number(priceOffer) : undefined })}
+              onClick={() => respondMutation.mutate({ action: 'counter_offer', message, price_offer: priceOffer ? Number(priceOffer) : undefined, deadline_offer: deadlineOffer || undefined })}
               disabled={respondMutation.isPending}
             >
               {t('commissions.propose')}
@@ -186,27 +194,42 @@ export default function CommissionDetailPage({ params }: { params: Promise<{ id:
             onChange={(e) => setMessage(e.target.value)}
             rows={3}
           />
-          {isArtist && (
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>{t('commissions.modifyOffer')}</Label>
+              <Label>{t('commissions.offerPrice')}</Label>
               <Input type="number" value={priceOffer} onChange={(e) => setPriceOffer(e.target.value)} />
             </div>
-          )}
-          <Button
-            onClick={() => respondMutation.mutate({ action: isArtist ? 'counter' : 'accept', message, price_offer: priceOffer ? Number(priceOffer) : undefined })}
-            disabled={respondMutation.isPending || !message}
-          >
-            {t('common.send')}
-          </Button>
-          {isBuyer && (
+            <div className="space-y-1">
+              <Label>{t('commissions.deadline')}</Label>
+              <Input type="date" value={deadlineOffer} onChange={(e) => setDeadlineOffer(e.target.value)} />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            {isArtist && (
+              <Button
+                variant="outline"
+                onClick={() => respondMutation.mutate({ action: 'counter_offer', message, price_offer: priceOffer ? Number(priceOffer) : undefined, deadline_offer: deadlineOffer || undefined })}
+                disabled={respondMutation.isPending || !message}
+              >
+                {t('commissions.propose')}
+              </Button>
+            )}
             <Button
-              variant="outline"
-              onClick={() => respondMutation.mutate({ action: 'accept', message })}
+              onClick={() => respondMutation.mutate({ action: 'accept', message, price_offer: priceOffer ? Number(priceOffer) : undefined, deadline_offer: deadlineOffer || undefined })}
               disabled={respondMutation.isPending}
             >
               {t('commissions.accept')}
             </Button>
-          )}
+            {isArtist && (
+              <Button
+                variant="destructive"
+                onClick={() => respondMutation.mutate({ action: 'decline', message })}
+                disabled={respondMutation.isPending}
+              >
+                {t('commissions.decline')}
+              </Button>
+            )}
+          </div>
         </div>
       )}
 
