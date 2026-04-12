@@ -4,15 +4,18 @@ import { useForm } from 'react-hook-form';
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import api from '@/lib/axios';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
+import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 import type { ApiResponse } from '@/types/api';
-import type { CommissionRequest } from '@/types/models';
+import type { CommissionRequest, ArtistService } from '@/types/models';
 import type { ApiError } from '@/types/api';
 
 interface FormData {
@@ -29,14 +32,40 @@ export default function NewCommissionPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const artistId = searchParams.get('artist');
+  const serviceId = searchParams.get('service');
 
-  const { register, handleSubmit, formState: { errors } } = useForm<FormData>();
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>();
+
+  // Fetch service details when service param is present
+  const { data: service } = useQuery({
+    queryKey: ['service', serviceId],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<ArtistService>>(`/services/${serviceId}`);
+      return data.data;
+    },
+    enabled: !!serviceId,
+  });
+
+  // Pre-fill form from service when loaded
+  useEffect(() => {
+    if (service) {
+      reset({
+        title:      service.title,
+        description: service.description ?? '',
+        budget_min: String(service.price_min),
+        budget_max: service.price_max ? String(service.price_max) : String(service.price_min),
+      });
+    }
+  }, [service, reset]);
+
+  const effectiveArtistId = artistId ?? (service ? String(service.artist_id) : null);
 
   const mutation = useMutation({
     mutationFn: (values: FormData) =>
       api.post<ApiResponse<CommissionRequest>>('/commissions', {
         ...values,
-        artist_id: artistId ? Number(artistId) : undefined,
+        artist_id:  effectiveArtistId ? Number(effectiveArtistId) : undefined,
+        service_id: serviceId ? Number(serviceId) : undefined,
         budget_min: Number(values.budget_min),
         budget_max: Number(values.budget_max),
       }),
@@ -50,6 +79,18 @@ export default function NewCommissionPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
       <h1 className="text-2xl font-bold mb-6">{t('commissions.new')}</h1>
+
+      {/* Service pre-fill banner */}
+      {service && (
+        <div className="mb-4 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-sm flex items-center justify-between gap-3">
+          <span>
+            {t('services.basedOnService', { title: service.title })}
+          </span>
+          <Link href={`/services/${service.id}`} className={cn('text-xs underline shrink-0')}>
+            {t('common.viewAll')}
+          </Link>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit((v) => mutation.mutate(v))}>
         <Card>

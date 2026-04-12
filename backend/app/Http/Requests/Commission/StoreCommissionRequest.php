@@ -15,6 +15,7 @@ class StoreCommissionRequest extends FormRequest
     {
         return [
             'artist_id'   => ['required', 'exists:users,id'],
+            'service_id'  => ['nullable', 'exists:artist_services,id'],
             'title'       => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
             'budget_min'  => ['nullable', 'numeric', 'min:1'],

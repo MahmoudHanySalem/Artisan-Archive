@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ArtistProfileController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\UserProfileController;
+use App\Http\Controllers\Api\V1\ArtistServiceController;
 use App\Http\Controllers\Api\V1\StubController;
 
 /*
@@ -44,6 +45,8 @@ Route::get('products', [ProductController::class, 'index']);
 Route::get('products/{product}', [ProductController::class, 'show']);
 Route::get('products/{product}/reviews', [ProductReviewController::class, 'index']);
 Route::get('artists/{username}', [ArtistProfileController::class, 'show']);
+Route::get('services', [ArtistServiceController::class, 'index']);
+Route::get('services/{service}', [ArtistServiceController::class, 'show']);
 
 // ── Authenticated routes ───────────────────────────────────────────────────
 Route::middleware('auth:sanctum')->group(function () {
@@ -126,6 +129,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('artist/profile', [ArtistProfileController::class, 'update']);
     Route::get('artist/dashboard', [ArtistProfileController::class, 'dashboard']);
     Route::get('artist/products', [ProductController::class, 'artistProducts']);
+
+    // Services (artist-owned)
+    Route::get('artist/services', [ArtistServiceController::class, 'artistServices']);
+    Route::post('services', [ArtistServiceController::class, 'store']);
+    Route::put('services/{service}', [ArtistServiceController::class, 'update']);
+    Route::delete('services/{service}', [ArtistServiceController::class, 'destroy']);
+    Route::post('services/{service}/images', [ArtistServiceController::class, 'uploadImages']);
+    Route::delete('services/{service}/images/{path}', [ArtistServiceController::class, 'deleteImage']);
 });
 
 // ── Stripe webhook (no auth — uses signature verification) ──────────────────

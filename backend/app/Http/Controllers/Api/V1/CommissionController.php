@@ -73,6 +73,7 @@ class CommissionController extends ApiController
         $commission = CommissionRequest::create([
             'buyer_id'    => $request->user()->id,
             'artist_id'   => $data['artist_id'],
+            'service_id'  => $data['service_id'] ?? null,
             'title'       => $data['title'],
             'description' => $data['description'],
             'budget_min'  => $data['budget_min'] ?? null,
@@ -274,6 +275,10 @@ class CommissionController extends ApiController
     {
         return [
             'id'            => $commission->id,
+            'service_id'    => $commission->service_id,
+            'service'       => $commission->relationLoaded('service') && $commission->service
+                ? ['id' => $commission->service->id, 'title' => $commission->service->title]
+                : null,
             'title'         => $commission->title,
             'description'   => $commission->description,
             'status'        => $commission->status,

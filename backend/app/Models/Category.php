@@ -40,6 +40,11 @@ class Category extends Model
         return $this->hasMany(Product::class);
     }
 
+    public function services(): HasMany
+    {
+        return $this->hasMany(ArtistService::class);
+    }
+
     public function getNameAttribute(mixed $value): string
     {
         $names = is_string($value) ? json_decode($value, true) : $value;

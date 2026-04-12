@@ -14,13 +14,13 @@ export function useNotifications() {
   const queryClient = useQueryClient();
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const { data: notifications, isLoading } = useQuery({
+  const { data: notificationsData, isLoading } = useQuery({
     queryKey: ['notifications'],
     queryFn: async () => {
-      const { data } = await api.get<ApiResponse<AppNotification[]>>('/notifications');
-      const items = data.data ?? [];
-      setUnreadCount(items.filter((n) => !n.read_at).length);
-      return items;
+      const { data } = await api.get<ApiResponse<{ notifications: AppNotification[]; unread_count: number }>>('/notifications');
+      const payload = data.data ?? { notifications: [], unread_count: 0 };
+      setUnreadCount(payload.unread_count ?? 0);
+      return payload.notifications ?? [];
     },
     enabled: !!token,
     refetchInterval: 30_000,
@@ -51,7 +51,7 @@ export function useNotifications() {
   });
 
   return {
-    notifications: notifications ?? [],
+    notifications: notificationsData ?? [],
     unreadCount,
     isLoading,
     markRead: markReadMutation.mutate,

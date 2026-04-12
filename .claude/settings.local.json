@@ -64,14 +64,20 @@
       "Bash(php -r \"require 'vendor/autoload.php'; echo class_exists\\('Filament\\\\Actions\\\\ViewAction'\\) ? 'y' : 'n'; echo class_exists\\('Filament\\\\Actions\\\\EditAction'\\) ? 'y' : 'n'; echo class_exists\\('Filament\\\\Actions\\\\DeleteAction'\\) ? 'y' : 'n';\")",
       "Bash(php -i)",
       "Read(//c/php-8.4.7/**)",
-      "Bash(php -r \"require 'vendor/autoload.php'; echo class_exists\\('Filament\\\\Schemas\\\\Components\\\\Section'\\) ? 'y' : 'n'; echo class_exists\\('Filament\\\\Forms\\\\Components\\\\Section'\\) ? 'y' : 'n'; echo class_exists\\('Filament\\\\Forms\\\\Components\\\\Placeholder'\\) ? 'y' : 'n';\")"
+      "Bash(php -r \"require 'vendor/autoload.php'; echo class_exists\\('Filament\\\\Schemas\\\\Components\\\\Section'\\) ? 'y' : 'n'; echo class_exists\\('Filament\\\\Forms\\\\Components\\\\Section'\\) ? 'y' : 'n'; echo class_exists\\('Filament\\\\Forms\\\\Components\\\\Placeholder'\\) ? 'y' : 'n';\")",
+      "Bash(node -e \"const en = require\\('./messages/en.json'\\); console.log\\(JSON.stringify\\({products: en.products, orders: en.orders, artist: en.artist}, null, 2\\)\\)\")",
+      "Bash(node -e \"const ar = require\\('./messages/ar.json'\\); console.log\\(JSON.stringify\\({products: ar.products, orders: ar.orders, artist: ar.artist}, null, 2\\)\\)\")",
+      "Bash(grep -E \"\\\\.\\(php|sql\\)$\")",
+      "Bash(mkdir -p \"d:/apps/college/Graduation-Project/frontend/app/[locale]/artist/services/new\")",
+      "Bash(mkdir -p \"d:/apps/college/Graduation-Project/frontend/app/[locale]/artist/services/[id]/edit\")"
     ],
     "additionalDirectories": [
       "D:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\refunds",
       "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\artist\\products\\[id]",
       "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\refunds",
       "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)",
-      "C:\\php-8.4.7"
+      "C:\\php-8.4.7",
+      "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\services"
     ]
   }
 }

@@ -505,7 +505,110 @@ class DemoDataSeeder extends Seeder
         ]);
 
         // ------------------------------------------------------------------
-        // 11. APP NOTIFICATIONS
+        // 11. ARTIST SERVICES — 2 per artist = 6 total
+        // ------------------------------------------------------------------
+        $services = [];
+
+        $serviceData = [
+            // Nour (jewelry)
+            [
+                'artist_id'     => $artists[0],
+                'category_id'   => $catJewelry,
+                'title'         => 'Custom Silver Necklace',
+                'description'   => 'I will handcraft a personalized silver necklace for you. Provide the name, symbol, or motif you want and I\'ll engrave it. Includes a gift box.',
+                'price_min'     => 500.00,
+                'price_max'     => 1500.00,
+                'delivery_days' => 14,
+                'revision_limit'=> 2,
+                'tags'          => json_encode(['silver', 'necklace', 'custom', 'engraved']),
+                'status'        => 'active',
+                'total_orders'  => 5,
+            ],
+            [
+                'artist_id'     => $artists[0],
+                'category_id'   => $catJewelry,
+                'title'         => 'Gemstone Ring Design',
+                'description'   => 'Custom gemstone ring crafted in 925 silver or gold-plated silver. Choose your stone and I will set it by hand. Perfect for gifting.',
+                'price_min'     => 800.00,
+                'price_max'     => 2000.00,
+                'delivery_days' => 21,
+                'revision_limit'=> 1,
+                'tags'          => json_encode(['ring', 'gemstone', 'custom', 'silver']),
+                'status'        => 'active',
+                'total_orders'  => 3,
+            ],
+            // Karim (pottery)
+            [
+                'artist_id'     => $artists[1],
+                'category_id'   => $catPottery,
+                'title'         => 'Custom Ceramic Vase',
+                'description'   => 'A wheel-thrown ceramic vase designed to your specifications. Choose height, glaze color, and pattern. Signed and kiln-fired.',
+                'price_min'     => 300.00,
+                'price_max'     => 800.00,
+                'delivery_days' => 10,
+                'revision_limit'=> 1,
+                'tags'          => json_encode(['vase', 'ceramic', 'custom', 'pottery']),
+                'status'        => 'active',
+                'total_orders'  => 8,
+            ],
+            [
+                'artist_id'     => $artists[1],
+                'category_id'   => $catPottery,
+                'title'         => 'Personalized Mug Set',
+                'description'   => 'Set of 2 hand-thrown mugs with your initials or a short message. Food-safe glaze, dishwasher safe. Great as a couple\'s gift.',
+                'price_min'     => 200.00,
+                'price_max'     => 400.00,
+                'delivery_days' => 7,
+                'revision_limit'=> 1,
+                'tags'          => json_encode(['mug', 'set', 'personalized', 'gift']),
+                'status'        => 'active',
+                'total_orders'  => 12,
+            ],
+            // Hana (textiles) — note: commission status closed but services still browsable
+            [
+                'artist_id'     => $artists[2],
+                'category_id'   => $catTextile,
+                'title'         => 'Embroidered Cushion Cover',
+                'description'   => 'Hand-embroidered cushion cover (45×45 cm) with a custom Nubian pattern in your chosen color palette. Traditional cross-stitch technique.',
+                'price_min'     => 250.00,
+                'price_max'     => 600.00,
+                'delivery_days' => 14,
+                'revision_limit'=> 2,
+                'tags'          => json_encode(['cushion', 'embroidery', 'nubian', 'custom']),
+                'status'        => 'active',
+                'total_orders'  => 6,
+            ],
+            [
+                'artist_id'     => $artists[2],
+                'category_id'   => $catTextile,
+                'title'         => 'Custom Table Runner',
+                'description'   => 'Natural linen table runner (150×30 cm) with hand-stitched borders in your chosen motif and thread colors. Machine washable.',
+                'price_min'     => 400.00,
+                'price_max'     => 900.00,
+                'delivery_days' => 21,
+                'revision_limit'=> 1,
+                'tags'          => json_encode(['table-runner', 'linen', 'embroidery', 'home']),
+                'status'        => 'paused',
+                'total_orders'  => 4,
+            ],
+        ];
+
+        foreach ($serviceData as $s) {
+            $id = DB::table('artist_services')->insertGetId(array_merge($s, [
+                'images'     => json_encode([]),
+                'created_at' => now()->subDays(rand(5, 30)),
+                'updated_at' => now(),
+            ]));
+            $services[] = $id;
+        }
+
+        // Link commission 2 (Sara→Karim) to the "Custom Ceramic Vase" service
+        DB::table('commission_requests')
+            ->where('id', $comm2)
+            ->update(['service_id' => $services[2]]);
+
+        // ------------------------------------------------------------------
+        // 12. APP NOTIFICATIONS
         // ------------------------------------------------------------------
         $notifications = [
             // For Nour (artists[0])
@@ -534,6 +637,6 @@ class DemoDataSeeder extends Seeder
             ]));
         }
 
-        $this->command->info('✓ Demo data seeded: 3 artists, 2 buyers, 12 products, 5 orders, 5 reviews, 2 commissions, 2 conversations, 12 notifications');
+        $this->command->info('✓ Demo data seeded: 3 artists, 2 buyers, 12 products, 6 services, 5 orders, 5 reviews, 2 commissions, 2 conversations, 12 notifications');
     }
 }

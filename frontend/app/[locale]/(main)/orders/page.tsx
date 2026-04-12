@@ -61,7 +61,7 @@ export default function OrdersPage() {
                   </p>
                 </div>
                 <Badge variant={statusColor[order.status] ?? 'default'}>
-                  {order.status}
+                  {t(`orders.${order.status}`)}
                 </Badge>
               </div>
 

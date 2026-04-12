@@ -69,30 +69,44 @@ export default function ProductsPage() {
           {/* Category filter */}
           <Select value={category} onValueChange={(v) => updateParam('category', v as string)}>
             <SelectTrigger className="w-40">
-              <SelectValue placeholder={t('products.filterBy')} />
+              <SelectValue>
+                {category
+                  ? (() => { const c = categoriesData?.find((c) => c.slug === category); return c ? (typeof c.name === 'string' ? c.name : (c.name[locale as 'ar' | 'en'] ?? c.name.en)) : category; })()
+                  : t('products.allCategories')}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="">{t('products.allCategories')}</SelectItem>
               {(categoriesData ?? []).map((c) => (
                 <SelectItem key={c.slug} value={c.slug}>
-                  {typeof c.name === 'string' ? c.name : (c.name[locale] ?? c.name.en)}
+                  {typeof c.name === 'string' ? c.name : (c.name[locale as 'ar' | 'en'] ?? c.name.en)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
 
           {/* Sort */}
-          <Select value={sort} onValueChange={(v) => updateParam('sort', v as string)}>
-            <SelectTrigger className="w-44">
-              <SelectValue placeholder={t('products.sortBy')} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="newest">{t('products.newest')}</SelectItem>
-              <SelectItem value="price_asc">{t('products.priceLowHigh')}</SelectItem>
-              <SelectItem value="price_desc">{t('products.priceHighLow')}</SelectItem>
-              <SelectItem value="rating">{t('products.topRated')}</SelectItem>
-            </SelectContent>
-          </Select>
+          {(() => {
+            const sortLabels: Record<string, string> = {
+              newest: t('products.newest'),
+              price_asc: t('products.priceLowHigh'),
+              price_desc: t('products.priceHighLow'),
+              rating: t('products.topRated'),
+            };
+            return (
+              <Select value={sort} onValueChange={(v) => updateParam('sort', v as string)}>
+                <SelectTrigger className="w-44">
+                  <SelectValue>{sortLabels[sort] ?? sort}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">{t('products.newest')}</SelectItem>
+                  <SelectItem value="price_asc">{t('products.priceLowHigh')}</SelectItem>
+                  <SelectItem value="price_desc">{t('products.priceHighLow')}</SelectItem>
+                  <SelectItem value="rating">{t('products.topRated')}</SelectItem>
+                </SelectContent>
+              </Select>
+            );
+          })()}
         </div>
       </div>
 

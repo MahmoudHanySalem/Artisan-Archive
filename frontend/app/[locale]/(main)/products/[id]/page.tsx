@@ -183,7 +183,12 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
           {product.artist && (
             <div className="flex items-center gap-2 text-sm">
               <span className="text-muted-foreground">{t('products.artist')}:</span>
-              <span className="font-medium">{product.artist.name}</span>
+              <Link
+                href={`/artist/${product.artist.username}`}
+                className="font-medium text-primary hover:underline"
+              >
+                {product.artist.name}
+              </Link>
             </div>
           )}
 

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\ArtistService;
 
 class CommissionRequest extends Model
 {
@@ -15,6 +16,7 @@ class CommissionRequest extends Model
     protected $fillable = [
         'buyer_id',
         'artist_id',
+        'service_id',
         'title',
         'description',
         'ref_images',
@@ -68,5 +70,10 @@ class CommissionRequest extends Model
     public function refundRequest(): HasOne
     {
         return $this->hasOne(RefundRequest::class, 'commission_id');
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(ArtistService::class, 'service_id');
     }
 }

@@ -1,8 +1,8 @@
 'use client';
 
-import { ShoppingCart, Bell, Menu, User, LogOut, Palette } from 'lucide-react';
+import { ShoppingCart, Bell, Menu, User, LogOut, Palette, MessageSquare, Package, RotateCcw, LayoutDashboard, Wallet, Briefcase } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
-import { Link, usePathname } from '@/i18n/navigation';
+import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -25,6 +25,7 @@ export default function Navbar() {
   const { unreadCount } = useNotifications();
   const { logout } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
 
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname.startsWith(href);
@@ -39,6 +40,7 @@ export default function Navbar() {
   const navLinks = [
     { href: '/', label: t('nav.home') },
     { href: '/products', label: t('nav.products') },
+    { href: '/services', label: t('nav.services') },
     { href: '/commissions', label: t('nav.commissions') },
   ];
 
@@ -71,12 +73,12 @@ export default function Navbar() {
         {/* Right actions */}
         <div className="flex items-center gap-2">
           {/* Language switcher */}
-          <a
-            href={locale === 'ar' ? '/en' : '/ar'}
+          <button
+            onClick={() => router.replace(pathname, { locale: locale === 'ar' ? 'en' : 'ar' })}
             className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'text-xs font-medium')}
           >
             {locale === 'ar' ? 'EN' : 'عربي'}
-          </a>
+          </button>
 
           {user ? (
             <>
@@ -114,24 +116,71 @@ export default function Navbar() {
                     <AvatarFallback>{initials}</AvatarFallback>
                   </Avatar>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem>
+                <DropdownMenuContent align="end" className="w-52">
+                  {/* Account */}
+                  <DropdownMenuItem asChild>
                     <Link href="/profile" className="flex w-full items-center gap-2">
                       <User size={16} />
                       {t('nav.profile')}
                     </Link>
                   </DropdownMenuItem>
+
+                  <DropdownMenuSeparator />
+
+                  {/* Buyer activity */}
+                  <DropdownMenuItem asChild>
+                    <Link href="/orders" className="flex w-full items-center gap-2">
+                      <Package size={16} />
+                      {t('nav.orders')}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/chat" className="flex w-full items-center gap-2">
+                      <MessageSquare size={16} />
+                      {t('nav.chat')}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/refunds" className="flex w-full items-center gap-2">
+                      <RotateCcw size={16} />
+                      {t('nav.refunds')}
+                    </Link>
+                  </DropdownMenuItem>
+
+                  {/* Artist-only section */}
                   {user.role === 'artist' && (
-                    <DropdownMenuItem>
-                      <Link href="/artist/dashboard" className="flex w-full items-center gap-2">
-                        <Palette size={16} />
-                        {t('nav.dashboard')}
-                      </Link>
-                    </DropdownMenuItem>
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link href="/artist/dashboard" className="flex w-full items-center gap-2">
+                          <LayoutDashboard size={16} />
+                          {t('nav.dashboard')}
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/artist/products" className="flex w-full items-center gap-2">
+                          <Palette size={16} />
+                          {t('nav.myProducts')}
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/artist/services" className="flex w-full items-center gap-2">
+                          <Briefcase size={16} />
+                          {t('nav.myServices')}
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/artist/wallet" className="flex w-full items-center gap-2">
+                          <Wallet size={16} />
+                          {t('nav.wallet')}
+                        </Link>
+                      </DropdownMenuItem>
+                    </>
                   )}
+
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    className="flex items-center gap-2 text-destructive"
+                    className="flex items-center gap-2 text-destructive focus:text-destructive"
                     onClick={logout}
                   >
                     <LogOut size={16} />

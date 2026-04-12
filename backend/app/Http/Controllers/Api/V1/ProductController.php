@@ -60,7 +60,7 @@ class ProductController extends ApiController
 
         $products = $query->orderBy(...$sort)->paginate($request->get('per_page', 16));
 
-        return $this->paginated($products);
+        return $this->paginated($products->through(fn ($p) => $this->productResource($p)));
     }
 
     public function show(Product $product): JsonResponse

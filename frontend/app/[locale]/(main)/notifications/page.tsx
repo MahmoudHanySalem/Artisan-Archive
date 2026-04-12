@@ -54,8 +54,8 @@ export default function NotificationsPage() {
               <div className="flex items-start gap-3">
                 <div className={cn('mt-1 h-2 w-2 flex-shrink-0 rounded-full', !n.read_at ? 'bg-primary' : 'bg-transparent')} />
                 <div>
-                  <p className="font-medium text-sm">{n.title}</p>
-                  <p className="text-sm text-muted-foreground">{n.body}</p>
+                  <p className="font-medium text-sm">{n.data?.title}</p>
+                  <p className="text-sm text-muted-foreground">{n.data?.body as string}</p>
                   <p className="text-xs text-muted-foreground mt-1">
                     {new Date(n.created_at).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US')}
                   </p>

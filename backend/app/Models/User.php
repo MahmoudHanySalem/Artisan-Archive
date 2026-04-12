@@ -103,6 +103,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(CommissionRequest::class, 'artist_id');
     }
 
+    public function services(): HasMany
+    {
+        return $this->hasMany(ArtistService::class, 'artist_id');
+    }
+
     public function wallet(): HasOne
     {
         return $this->hasOne(Wallet::class, 'artist_id');

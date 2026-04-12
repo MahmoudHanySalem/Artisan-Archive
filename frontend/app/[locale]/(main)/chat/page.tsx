@@ -4,14 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Send, Paperclip } from 'lucide-react';
+import { Send, Paperclip, Palette } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '@/lib/axios';
 import { getEcho } from '@/lib/echo';
 import { useAuthStore } from '@/stores/authStore';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import type { ApiResponse } from '@/types/api';
 import type { Conversation, Message } from '@/types/models';
@@ -137,6 +138,16 @@ export default function ChatPage() {
                 <AvatarFallback>{other?.name?.[0] ?? '?'}</AvatarFallback>
               </Avatar>
               <span className="font-medium">{other?.name}</span>
+              {/* Show commission button only for buyer side */}
+              {activeConv && user?.id === activeConv.buyer_id && other && (
+                <Link
+                  href={`/commissions/new?artist=${other.id}`}
+                  className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'ms-auto gap-1')}
+                >
+                  <Palette size={14} />
+                  {t('chat.requestCommission')}
+                </Link>
+              )}
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3">

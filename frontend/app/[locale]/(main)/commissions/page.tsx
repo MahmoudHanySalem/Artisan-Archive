@@ -58,7 +58,7 @@ export default function CommissionsPage() {
                 <div className="flex items-start justify-between">
                   <h3 className="font-medium">{c.title}</h3>
                   <Badge variant={statusVariant[c.status] ?? 'default'}>
-                    {c.status}
+                    {t(`commissions.${c.status}`)}
                   </Badge>
                 </div>
                 <div className="flex gap-4 text-sm text-muted-foreground">

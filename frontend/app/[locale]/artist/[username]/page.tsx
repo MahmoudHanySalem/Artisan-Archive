@@ -10,9 +10,10 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import ProductCard from '@/components/shared/ProductCard';
+import ServiceCard from '@/components/shared/ServiceCard';
 import StarRating from '@/components/shared/StarRating';
 import type { ApiResponse } from '@/types/api';
-import type { Product } from '@/types/models';
+import type { Product, ArtistService } from '@/types/models';
 
 interface ArtistPublicProfile {
   id: number;
@@ -29,6 +30,7 @@ interface ArtistPublicProfile {
     specialties?: string[];
   };
   products: Product[];
+  services: ArtistService[];
 }
 
 export default function ArtistProfilePage({ params }: { params: Promise<{ username: string }> }) {
@@ -116,6 +118,24 @@ export default function ArtistProfilePage({ params }: { params: Promise<{ userna
             {artist.artist_profile!.specialties!.map((s) => (
               <Badge key={s} variant="outline">{s}</Badge>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Services */}
+      {(artist.services ?? []).length > 0 && (
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold">{t('artist.artisanServices')}</h2>
+            <Link
+              href={`/services?artist_id=${artist.id}`}
+              className="text-sm text-primary hover:underline"
+            >
+              {t('artist.viewAllServices')}
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {artist.services.map((s) => <ServiceCard key={s.id} service={s} />)}
           </div>
         </div>
       )}

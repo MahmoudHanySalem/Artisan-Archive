@@ -20,7 +20,11 @@ class ArtistProfileController extends ApiController
         $artist = User::where('username', $username)
             ->where('role', 'artist')
             ->where('is_active', true)
-            ->with(['artistProfile', 'products' => fn ($q) => $q->where('status', 'active')->with('images')->latest()->limit(12)])
+            ->with([
+                'artistProfile',
+                'products'  => fn ($q) => $q->where('status', 'active')->with('images')->latest()->limit(12),
+                'services'  => fn ($q) => $q->where('status', 'active')->latest()->limit(12),
+            ])
             ->first();
 
         if (! $artist) {
@@ -39,7 +43,7 @@ class ArtistProfileController extends ApiController
             return $this->forbidden('Only artists have a profile.');
         }
 
-        $user = $request->user()->load(['artistProfile', 'products.images']);
+        $user = $request->user()->load(['artistProfile', 'products.images', 'services']);
         return $this->success($this->publicProfileResource($user));
     }
 
@@ -106,6 +110,7 @@ class ArtistProfileController extends ApiController
                 'pending_orders'       => $pendingOrders,
                 'pending_commissions'  => $pendingCommissions,
                 'total_products'       => $user->products()->count(),
+                'total_services'       => $user->services()->count(),
                 'average_rating'       => $user->artistProfile?->average_rating ?? 0,
                 'total_reviews'        => $user->artistProfile?->total_reviews ?? 0,
             ],
@@ -138,9 +143,29 @@ class ArtistProfileController extends ApiController
                     'id'             => $p->id,
                     'title'          => $p->title,
                     'price'          => $p->price,
+                    'stock'          => $p->stock,
+                    'status'         => $p->status,
                     'average_rating' => $p->average_rating,
-                    'primary_image'  => $p->images->where('is_primary', true)->first()?->url
-                        ?? $p->images->first()?->url,
+                    'total_reviews'  => $p->total_reviews,
+                    'sales_count'    => $p->sales_count ?? 0,
+                    'images'         => $p->images->map(fn ($img) => [
+                        'id'         => $img->id,
+                        'url'        => $img->url,
+                        'is_primary' => $img->is_primary,
+                    ]),
+                ])
+                : [],
+            'services'   => $artist->relationLoaded('services')
+                ? $artist->services->map(fn ($s) => [
+                    'id'            => $s->id,
+                    'title'         => $s->title,
+                    'price_min'     => $s->price_min,
+                    'price_max'     => $s->price_max,
+                    'delivery_days' => $s->delivery_days,
+                    'images'        => collect($s->images ?? [])->map(fn ($p) => [
+                        'path' => $p,
+                        'url'  => ImageHelper::url($p),
+                    ])->values()->all(),
                 ])
                 : [],
             // R3 stub sections

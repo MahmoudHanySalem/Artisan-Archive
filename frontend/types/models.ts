@@ -129,12 +129,44 @@ export interface ProductReview {
   created_at: string;
 }
 
+export type ServiceStatus = 'active' | 'paused';
+
+export interface ServiceImage {
+  path: string;
+  url: string;
+}
+
+export interface ArtistService {
+  id: number;
+  artist_id: number;
+  category_id?: number;
+  title: string;
+  description?: string;
+  price_min: number;
+  price_max?: number;
+  delivery_days: number;
+  revision_limit: number;
+  tags?: string[];
+  status: ServiceStatus;
+  total_orders: number;
+  images?: ServiceImage[];
+  category?: Category;
+  artist?: User & {
+    commission_status?: 'open' | 'closed';
+    specialties?: string[];
+    average_rating?: number;
+  };
+  created_at: string;
+}
+
 export type CommissionStatus = 'pending' | 'negotiating' | 'accepted' | 'declined' | 'delivered' | 'completed' | 'disputed';
 
 export interface CommissionRequest {
   id: number;
   buyer_id: number;
   artist_id: number;
+  service_id?: number;
+  service?: { id: number; title: string };
   title: string;
   description?: string;
   budget_min?: number;
@@ -230,9 +262,11 @@ export interface AppNotification {
   id: number;
   user_id: number;
   type: string;
-  title: string;
-  body: string;
-  data?: Record<string, unknown>;
+  data: {
+    title?: string;
+    body?: string;
+    [key: string]: unknown;
+  };
   read_at?: string;
   created_at: string;
 }

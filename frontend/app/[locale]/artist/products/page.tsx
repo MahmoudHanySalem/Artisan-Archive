@@ -74,7 +74,7 @@ export default function ArtistProductsPage() {
                     {p.price.toLocaleString()} {t('common.currency')} · {t('artist.stock')}: {p.stock}
                   </p>
                 </div>
-                <Badge variant={p.status === 'active' ? 'default' : 'secondary'}>{p.status}</Badge>
+                <Badge variant={p.status === 'active' ? 'default' : 'secondary'}>{t(`artist.${p.status}`)}</Badge>
                 <div className="flex gap-2">
                   <Link
                     href={`/artist/products/${p.id}/edit`}

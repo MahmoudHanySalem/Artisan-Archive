@@ -100,7 +100,7 @@ export default function CommissionDetailPage({ params }: { params: Promise<{ id:
             <p className="text-sm text-muted-foreground">{t('commissions.deadline')}: {new Date(commission.deadline).toLocaleDateString()}</p>
           )}
         </div>
-        <Badge variant={statusVariant[commission.status] ?? 'default'}>{commission.status}</Badge>
+        <Badge variant={statusVariant[commission.status] ?? 'default'}>{t(`commissions.${commission.status}`)}</Badge>
       </div>
 
       <div className="rounded-lg border p-4 bg-muted/40">
