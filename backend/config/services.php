@@ -53,10 +53,10 @@ return [
         'sandbox_client_secret'   => env('PAYPAL_SANDBOX_CLIENT_SECRET'),
     ],
 
-    'gemini' => [
-        'api_key' => env('GEMINI_API_KEY'),
-        'model'   => 'gemini-2.0-flash',
-        'api_url' => 'https://generativelanguage.googleapis.com/v1beta/models',
+    'groq' => [
+        'api_key' => env('GROQ_API_KEY'),
+        'model'   => env('GROQ_MODEL', 'llama-3.3-70b-versatile'),
+        'api_url' => 'https://api.groq.com/openai/v1/chat/completions',
     ],
 
 ];

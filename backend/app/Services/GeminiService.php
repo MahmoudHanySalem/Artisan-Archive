@@ -43,7 +43,7 @@ PROMPT;
     /**
      * Send a chat message to Gemini and return the reply.
      *
-     * @param  array  $history  [['role' => 'user'|'model', 'parts' => [['text' => '...']]], ...]
+     * @param  array  $history  [['role' => 'user'|'model', 'text' => '...'], ...]  (flat frontend format)
      * @param  string $message  The current user message
      * @return string           The assistant reply
      */
@@ -51,11 +51,11 @@ PROMPT;
     {
         $contents = [];
 
-        // Add history
+        // Convert flat {role, text} history to Gemini's {role, parts} format
         foreach ($history as $turn) {
             $contents[] = [
                 'role'  => $turn['role'],
-                'parts' => [['text' => $turn['parts'][0]['text'] ?? '']],
+                'parts' => [['text' => $turn['text'] ?? '']],
             ];
         }
 
@@ -65,7 +65,8 @@ PROMPT;
             'parts' => [['text' => $message]],
         ];
 
-        $response = Http::withQueryParameters(['key' => $this->apiKey])
+        $response = Http::withoutVerifying()
+            ->withQueryParameters(['key' => $this->apiKey])
             ->post("{$this->apiUrl}/{$this->model}:generateContent", [
                 'system_instruction' => [
                     'parts' => [['text' => $this->systemPrompt]],

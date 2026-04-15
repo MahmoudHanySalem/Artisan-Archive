@@ -17,6 +17,8 @@ class Product extends Model
         'title',
         'description',
         'price',
+        'shipping_cost',
+        'delivery_days',
         'stock',
         'status',
         'tags',

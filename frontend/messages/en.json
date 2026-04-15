@@ -58,9 +58,17 @@
     "buyer": "Buyer",
     "artist": "Artist / Artisan",
     "loginSuccess": "Logged in successfully",
-    "registerSuccess": "Account created successfully",
+    "registerSuccess": "Account created! Please check your email to verify your address.",
     "logoutSuccess": "Logged out",
-    "googleLoginFailed": "Google login failed"
+    "googleLoginFailed": "Google login failed",
+    "verifyEmail": "Verify Your Email",
+    "verifyEmailDesc": "We sent a verification link to your email address. Please check your inbox and click the link to activate your account.",
+    "resendEmail": "Resend Email",
+    "emailResent": "Verification email resent. Check your inbox.",
+    "verifySuccess": "Email verified! You can now log in.",
+    "verifyExpired": "Verification link has expired. Please resend.",
+    "verifyInvalid": "Invalid verification link.",
+    "emailUnverified": "Please verify your email before logging in."
   },
   "products": {
     "title": "Products",
@@ -87,7 +95,13 @@
     "yourRating": "Your Rating",
     "yourComment": "Your Comment",
     "reviewSuccess": "Review submitted successfully",
-    "anonymous": "Anonymous"
+    "anonymous": "Anonymous",
+    "freeShipping": "Free Shipping",
+    "shippingCost": "Shipping: {cost} EGP",
+    "deliveryDays": "Estimated delivery: {days} days",
+    "shippingInfo": "Shipping & Delivery",
+    "shippingCostLabel": "Shipping Cost (EGP, 0 = free)",
+    "deliveryDaysLabel": "Estimated Delivery (days)"
   },
   "cart": {
     "title": "Shopping Cart",
@@ -154,6 +168,7 @@
     "delivered": "Delivered",
     "disputed": "Disputed",
     "propose": "Make an Offer",
+    "optionalTerms": "optional new terms",
     "proposedPrice": "Proposed Price",
     "accept": "Accept",
     "decline": "Decline",
@@ -223,7 +238,13 @@
     "txDebit": "Debit",
     "txHold": "Hold",
     "txRelease": "Release",
-    "txCommission": "Platform Fee"
+    "txCommission": "Platform Fee",
+    "bankInfo": "Bank Details",
+    "bankName": "Bank Name",
+    "accountNumber": "Account Number",
+    "accountHolderName": "Account Holder Name",
+    "bankInfoSaved": "Bank details saved",
+    "bankInfoHint": "These details will be pre-filled when you request a withdrawal."
   },
   "refunds": {
     "title": "Request Refund",
@@ -294,7 +315,13 @@
     "currentImages": "Current Images",
     "addMoreImages": "Add More Images",
     "saveChanges": "Save Changes",
-    "stock": "Stock"
+    "stock": "Stock",
+    "bankInfo": "Bank Information",
+    "bankName": "Bank Name",
+    "accountNumber": "Account Number",
+    "accountHolderName": "Account Holder Name",
+    "bankInfoSaved": "Bank details saved",
+    "bankInfoHint": "Saved bank details will be pre-filled when you request a withdrawal."
   },
   "notifications": {
     "title": "Notifications",
@@ -317,7 +344,13 @@
     "confirmPassword": "Confirm Password",
     "profileUpdated": "Profile updated",
     "passwordChanged": "Password changed",
-    "passwordConfirmation": "Confirm New Password"
+    "passwordConfirmation": "Confirm New Password",
+    "dangerZone": "Danger Zone",
+    "deleteAccount": "Delete Account",
+    "deleteAccountDesc": "Permanently delete your account and all associated data. This action cannot be undone.",
+    "deleteAccountConfirmTitle": "Are you sure?",
+    "deleteAccountConfirmDesc": "This will permanently delete your account, all your data, and cannot be reversed.",
+    "deleteAccountSuccess": "Account deleted successfully"
   },
   "password": {
     "forgot": "Forgot Password",

@@ -156,6 +156,8 @@ class ProductController extends ApiController
             'title'          => $product->title,
             'description'    => $product->description,
             'price'          => $product->price,
+            'shipping_cost'  => $product->shipping_cost ?? 0,
+            'delivery_days'  => $product->delivery_days,
             'stock'          => $product->stock,
             'status'         => $product->status,
             'tags'           => $product->tags,

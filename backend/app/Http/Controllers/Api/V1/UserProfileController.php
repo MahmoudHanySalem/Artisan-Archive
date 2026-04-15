@@ -53,4 +53,17 @@ class UserProfileController extends ApiController
 
         return $this->success(null, 'Password changed.');
     }
+
+    public function deleteAccount(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        // Revoke all tokens
+        $user->tokens()->delete();
+
+        // Delete the user (cascades handled by DB foreign keys)
+        $user->delete();
+
+        return $this->success(null, 'Account deleted.');
+    }
 }

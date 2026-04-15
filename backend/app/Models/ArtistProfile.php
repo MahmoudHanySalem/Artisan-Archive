@@ -15,6 +15,9 @@ class ArtistProfile extends Model
         'website',
         'instagram',
         'facebook',
+        'bank_name',
+        'account_number',
+        'account_holder_name',
         'total_reviews',
         'average_rating',
     ];

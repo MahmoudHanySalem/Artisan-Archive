@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera } from 'lucide-react';
@@ -12,9 +13,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import type { ApiResponse } from '@/types/api';
 import type { User } from '@/types/models';
 import type { ApiError } from '@/types/api';
@@ -32,12 +35,37 @@ interface PasswordForm {
   password_confirmation: string;
 }
 
+interface CraftForm {
+  craft_description: string;
+  commission_status: 'open' | 'closed';
+}
+
+interface BankForm {
+  bank_name: string;
+  account_number: string;
+  account_holder_name: string;
+}
+
+interface ArtistProfileResponse {
+  profile?: {
+    craft_description?: string;
+    commission_status?: 'open' | 'closed';
+    bank_name?: string;
+    account_number?: string;
+    account_holder_name?: string;
+  };
+}
+
 export default function ProfilePage() {
   const t = useTranslations();
+  const router = useRouter();
   const queryClient = useQueryClient();
-  const { setUser } = useAuthStore();
+  const { user, setUser, clearAuth } = useAuthStore();
   const avatarRef = useRef<HTMLInputElement>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+
+  const isArtist = user?.role === 'artist';
 
   const { data: profile, isLoading } = useQuery({
     queryKey: ['profile'],
@@ -47,8 +75,19 @@ export default function ProfilePage() {
     },
   });
 
+  const { data: artistData } = useQuery({
+    queryKey: ['artist-profile'],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<ArtistProfileResponse>>('/artist/profile');
+      return data.data;
+    },
+    enabled: isArtist,
+  });
+
   const profileForm = useForm<ProfileForm>();
   const passwordForm = useForm<PasswordForm>();
+  const craftForm = useForm<CraftForm>({ defaultValues: { commission_status: 'open', craft_description: '' } });
+  const bankForm = useForm<BankForm>({ defaultValues: { bank_name: '', account_number: '', account_holder_name: '' } });
 
   useEffect(() => {
     if (profile) {
@@ -61,6 +100,20 @@ export default function ProfilePage() {
     }
   }, [profile, profileForm]);
 
+  useEffect(() => {
+    if (artistData) {
+      craftForm.reset({
+        craft_description: artistData.profile?.craft_description ?? '',
+        commission_status: artistData.profile?.commission_status ?? 'open',
+      });
+      bankForm.reset({
+        bank_name: artistData.profile?.bank_name ?? '',
+        account_number: artistData.profile?.account_number ?? '',
+        account_holder_name: artistData.profile?.account_holder_name ?? '',
+      });
+    }
+  }, [artistData]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const updateProfile = useMutation({
     mutationFn: async (values: ProfileForm) => {
       const formData = new FormData();
@@ -68,17 +121,15 @@ export default function ProfilePage() {
       if (values.phone) formData.append('phone', values.phone);
       if (values.governorate) formData.append('governorate', values.governorate);
       if (values.bio) formData.append('bio', values.bio);
-
       const avatarFile = avatarRef.current?.files?.[0];
       if (avatarFile) formData.append('avatar', avatarFile);
-
       const { data } = await api.post<ApiResponse<User>>('/profile', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       return data.data;
     },
-    onSuccess: (user) => {
-      setUser(user);
+    onSuccess: (updatedUser) => {
+      setUser(updatedUser);
       queryClient.invalidateQueries({ queryKey: ['profile'] });
       toast.success(t('profile.profileUpdated'));
       setAvatarPreview(null);
@@ -87,8 +138,7 @@ export default function ProfilePage() {
   });
 
   const changePassword = useMutation({
-    mutationFn: (values: PasswordForm) =>
-      api.post('/profile/change-password', values),
+    mutationFn: (values: PasswordForm) => api.post('/profile/change-password', values),
     onSuccess: () => {
       toast.success(t('profile.passwordChanged'));
       passwordForm.reset();
@@ -96,11 +146,38 @@ export default function ProfilePage() {
     onError: (e: ApiError) => toast.error(e.response?.data?.message ?? t('errors.serverError')),
   });
 
+  const updateCraft = useMutation({
+    mutationFn: (values: CraftForm) => api.put('/artist/profile', values),
+    onSuccess: () => {
+      toast.success(t('artist.saveSuccess'));
+      queryClient.invalidateQueries({ queryKey: ['artist-profile'] });
+    },
+    onError: (e: ApiError) => toast.error(e.response?.data?.message ?? t('errors.serverError')),
+  });
+
+  const updateBank = useMutation({
+    mutationFn: (values: BankForm) => api.put('/artist/profile', values),
+    onSuccess: () => {
+      toast.success(t('artist.bankInfoSaved'));
+      queryClient.invalidateQueries({ queryKey: ['artist-profile'] });
+    },
+    onError: (e: ApiError) => toast.error(e.response?.data?.message ?? t('errors.serverError')),
+  });
+
+  const deleteAccount = useMutation({
+    mutationFn: () => api.delete('/profile'),
+    onSuccess: () => {
+      clearAuth();
+      queryClient.clear();
+      toast.success(t('profile.deleteAccountSuccess'));
+      router.push('/');
+    },
+    onError: (e: ApiError) => toast.error(e.response?.data?.message ?? t('errors.serverError')),
+  });
+
   const handleAvatarChange = () => {
     const file = avatarRef.current?.files?.[0];
-    if (file) {
-      setAvatarPreview(URL.createObjectURL(file));
-    }
+    if (file) setAvatarPreview(URL.createObjectURL(file));
   };
 
   if (isLoading) {
@@ -116,11 +193,11 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="text-2xl font-bold mb-6">{t('profile.title')}</h1>
+    <div className="mx-auto max-w-2xl px-4 py-8 space-y-8">
+      <h1 className="text-2xl font-bold">{t('profile.title')}</h1>
 
-      {/* Avatar Section */}
-      <div className="flex items-center gap-4 mb-6">
+      {/* Avatar */}
+      <div className="flex items-center gap-4">
         <div className="relative">
           <Avatar className="h-20 w-20">
             <AvatarImage src={avatarPreview ?? profile?.avatar ?? undefined} />
@@ -133,13 +210,7 @@ export default function ProfilePage() {
           >
             <Camera size={14} />
           </button>
-          <input
-            ref={avatarRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="sr-only"
-            onChange={handleAvatarChange}
-          />
+          <input ref={avatarRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={handleAvatarChange} />
         </div>
         <div>
           <p className="font-semibold text-lg">{profile?.name}</p>
@@ -148,8 +219,8 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Profile Edit Form */}
-      <form onSubmit={profileForm.handleSubmit((v) => updateProfile.mutate(v))} className="space-y-6">
+      {/* Basic info */}
+      <form onSubmit={profileForm.handleSubmit((v) => updateProfile.mutate(v))}>
         <Card>
           <CardHeader><CardTitle>{t('profile.editProfile')}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
@@ -177,10 +248,76 @@ export default function ProfilePage() {
         </Card>
       </form>
 
-      <Separator className="my-8" />
+      {/* Artist: craft info */}
+      {isArtist && (
+        <form onSubmit={craftForm.handleSubmit((v) => updateCraft.mutate(v))}>
+          <Card>
+            <CardHeader><CardTitle>{t('artist.craftInfo')}</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-1">
+                <Label>{t('artist.craftDescription')}</Label>
+                <Textarea {...craftForm.register('craft_description', { required: true, minLength: 10 })} rows={5} />
+                {craftForm.formState.errors.craft_description && <p className="text-sm text-destructive">{t('common.required')}</p>}
+              </div>
+              <div className="space-y-1">
+                <Label>{t('artist.commissionStatusLabel')}</Label>
+                <Select
+                  defaultValue={artistData?.profile?.commission_status ?? 'open'}
+                  onValueChange={(v: unknown) => {
+                    if (v === 'open' || v === 'closed') craftForm.setValue('commission_status', v);
+                  }}
+                >
+                  <SelectTrigger className="w-48">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="open">{t('artist.open')}</SelectItem>
+                    <SelectItem value="closed">{t('artist.closed')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button type="submit" disabled={updateCraft.isPending}>
+                {updateCraft.isPending ? t('common.loading') : t('common.save')}
+              </Button>
+            </CardContent>
+          </Card>
+        </form>
+      )}
 
-      {/* Change Password Form */}
-      <form onSubmit={passwordForm.handleSubmit((v) => changePassword.mutate(v))} className="space-y-6">
+      {/* Artist: bank info */}
+      {isArtist && (
+        <form onSubmit={bankForm.handleSubmit((v) => updateBank.mutate(v))}>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('artist.bankInfo')}</CardTitle>
+              <CardDescription>{t('artist.bankInfoHint')}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-1">
+                <Label>{t('artist.bankName')}</Label>
+                <Input {...bankForm.register('bank_name')} placeholder="e.g. CIB, Banque Misr" />
+              </div>
+              <div className="space-y-1">
+                <Label>{t('artist.accountNumber')}</Label>
+                <Input {...bankForm.register('account_number')} placeholder="IBAN or account number" />
+              </div>
+              <div className="space-y-1">
+                <Label>{t('artist.accountHolderName')}</Label>
+                <Input {...bankForm.register('account_holder_name')} placeholder="Full name as on account" />
+              </div>
+              <Button type="submit" disabled={updateBank.isPending}>
+                {updateBank.isPending ? t('common.loading') : t('common.save')}
+              </Button>
+            </CardContent>
+          </Card>
+        </form>
+      )}
+
+      <Separator />
+
+      {/* Change password */}
+
+      <form onSubmit={passwordForm.handleSubmit((v) => changePassword.mutate(v))}>
         <Card>
           <CardHeader><CardTitle>{t('profile.changePassword')}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
@@ -203,6 +340,43 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
       </form>
+
+      <Separator />
+
+      {/* Danger zone */}
+      <Card className="border-destructive">
+        <CardHeader>
+          <CardTitle className="text-destructive">{t('profile.dangerZone')}</CardTitle>
+          <CardDescription>{t('profile.deleteAccountDesc')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="destructive" onClick={() => setShowDeleteDialog(true)}>
+            {t('profile.deleteAccount')}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Confirm delete dialog */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('profile.deleteAccountConfirmTitle')}</DialogTitle>
+            <DialogDescription>{t('profile.deleteAccountConfirmDesc')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deleteAccount.isPending}
+              onClick={() => deleteAccount.mutate()}
+            >
+              {deleteAccount.isPending ? t('common.loading') : t('profile.deleteAccount')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

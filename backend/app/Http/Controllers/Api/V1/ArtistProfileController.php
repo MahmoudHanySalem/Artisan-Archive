@@ -44,7 +44,7 @@ class ArtistProfileController extends ApiController
         }
 
         $user = $request->user()->load(['artistProfile', 'products.images', 'services']);
-        return $this->success($this->publicProfileResource($user));
+        return $this->success($this->publicProfileResource($user, true));
     }
 
     /**
@@ -119,8 +119,27 @@ class ArtistProfileController extends ApiController
 
     // ── Resource ──────────────────────────────────────────────────────────────
 
-    private function publicProfileResource(User $artist): array
+    private function publicProfileResource(User $artist, bool $includePrivate = false): array
     {
+        $profile = $artist->artistProfile;
+
+        $profileData = $profile ? [
+            'specialties'        => $profile->specialties,
+            'craft_description'  => $profile->craft_description,
+            'commission_status'  => $profile->commission_status,
+            'average_rating'     => $profile->average_rating,
+            'total_reviews'      => $profile->total_reviews,
+            'website'            => $profile->website,
+            'instagram'          => $profile->instagram,
+            'facebook'           => $profile->facebook,
+        ] : null;
+
+        if ($includePrivate && $profile) {
+            $profileData['bank_name']           = $profile->bank_name;
+            $profileData['account_number']      = $profile->account_number;
+            $profileData['account_holder_name'] = $profile->account_holder_name;
+        }
+
         return [
             'id'         => $artist->id,
             'name'       => $artist->name,
@@ -128,16 +147,7 @@ class ArtistProfileController extends ApiController
             'bio'        => $artist->bio,
             'governorate'=> $artist->governorate,
             'avatar'     => $artist->avatar ? ImageHelper::url($artist->avatar) : null,
-            'profile'    => $artist->artistProfile ? [
-                'specialties'        => $artist->artistProfile->specialties,
-                'craft_description'  => $artist->artistProfile->craft_description,
-                'commission_status'  => $artist->artistProfile->commission_status,
-                'average_rating'     => $artist->artistProfile->average_rating,
-                'total_reviews'      => $artist->artistProfile->total_reviews,
-                'website'            => $artist->artistProfile->website,
-                'instagram'          => $artist->artistProfile->instagram,
-                'facebook'           => $artist->artistProfile->facebook,
-            ] : null,
+            'profile'    => $profileData,
             'products'   => $artist->relationLoaded('products')
                 ? $artist->products->map(fn ($p) => [
                     'id'             => $p->id,

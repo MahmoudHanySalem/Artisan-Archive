@@ -39,6 +39,11 @@ export default function LoginPage() {
       router.push(`/${locale}`);
     } catch (err) {
       const e = err as ApiError;
+      if (e.response?.data?.errors?.email_unverified) {
+        toast.error(t('auth.emailUnverified'));
+        router.push(`/${locale}/verify-email`);
+        return;
+      }
       toast.error(e.response?.data?.message ?? t('errors.serverError'));
     }
   };

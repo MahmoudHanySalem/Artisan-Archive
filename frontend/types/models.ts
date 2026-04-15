@@ -11,6 +11,7 @@ export interface User {
   governorate?: string;
   phone?: string;
   is_active: boolean;
+  email_verified_at?: string | null;
   google_id?: string;
   created_at: string;
   artist_profile?: ArtistProfile;
@@ -59,6 +60,8 @@ export interface Product {
   title: string;
   description?: string;
   price: number;
+  shipping_cost: number;
+  delivery_days?: number;
   stock: number;
   status: ProductStatus;
   average_rating: number;

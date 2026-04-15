@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations, useLocale } from 'next-intl';
 import { toast } from 'sonner';
 import { Link } from '@/i18n/navigation';
-import { MessageCircle, X, ZoomIn } from 'lucide-react';
+import { MessageCircle, X, ZoomIn, Truck, Clock } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import api from '@/lib/axios';
@@ -191,6 +191,24 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               </Link>
             </div>
           )}
+
+          {/* Shipping & delivery info */}
+          <div className="rounded-lg border bg-muted/40 p-3 space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('products.shippingInfo')}</p>
+            <div className="flex items-center gap-2 text-sm">
+              <Truck size={15} className="text-muted-foreground shrink-0" />
+              {product.shipping_cost === 0
+                ? <span className="text-green-600 font-medium">{t('products.freeShipping')}</span>
+                : <span>{t('products.shippingCost', { cost: product.shipping_cost.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US') })}</span>
+              }
+            </div>
+            {product.delivery_days && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Clock size={15} className="shrink-0" />
+                <span>{t('products.deliveryDays', { days: product.delivery_days })}</span>
+              </div>
+            )}
+          </div>
 
           <div className="flex gap-3 pt-2">
             <Button

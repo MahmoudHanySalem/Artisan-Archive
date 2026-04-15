@@ -142,7 +142,7 @@ export default function CommissionDetailPage({ params }: { params: Promise<{ id:
 
       {/* Actions */}
       {commission.status === 'pending' && isArtist && (
-        <div className="space-y-3 rounded-lg border p-4">
+        <div className="space-y-4 rounded-lg border p-4">
           <h3 className="font-medium">{t('commissions.respondTitle')}</h3>
           <Textarea
             placeholder={t('chat.typeMessage')}
@@ -150,23 +150,29 @@ export default function CommissionDetailPage({ params }: { params: Promise<{ id:
             onChange={(e) => setMessage(e.target.value)}
             rows={3}
           />
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <Label>{t('commissions.offerPrice')}</Label>
-              <Input type="number" value={priceOffer} onChange={(e) => setPriceOffer(e.target.value)} />
-            </div>
-            <div className="space-y-1">
-              <Label>{t('commissions.deadline')}</Label>
-              <Input type="date" value={deadlineOffer} onChange={(e) => setDeadlineOffer(e.target.value)} />
+          {/* Price + deadline only shown for counter-offer, under a heading */}
+          <div className="rounded-md border border-dashed p-3 space-y-3">
+            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">{t('commissions.propose')} — {t('commissions.optionalTerms')}</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>{t('commissions.offerPrice')}</Label>
+                <Input type="number" value={priceOffer} onChange={(e) => setPriceOffer(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label>{t('commissions.deadline')}</Label>
+                <Input type="date" value={deadlineOffer} onChange={(e) => setDeadlineOffer(e.target.value)} />
+              </div>
             </div>
           </div>
           <div className="flex gap-2">
+            {/* Accept = agree to buyer's original terms, no price/deadline */}
             <Button
-              onClick={() => respondMutation.mutate({ action: 'accept', message, price_offer: priceOffer ? Number(priceOffer) : undefined, deadline_offer: deadlineOffer || undefined })}
+              onClick={() => respondMutation.mutate({ action: 'accept', message })}
               disabled={respondMutation.isPending}
             >
               {t('commissions.accept')}
             </Button>
+            {/* Propose = counter with new terms */}
             <Button
               variant="outline"
               onClick={() => respondMutation.mutate({ action: 'counter_offer', message, price_offer: priceOffer ? Number(priceOffer) : undefined, deadline_offer: deadlineOffer || undefined })}
@@ -186,7 +192,7 @@ export default function CommissionDetailPage({ params }: { params: Promise<{ id:
       )}
 
       {commission.status === 'negotiating' && (
-        <div className="space-y-3 rounded-lg border p-4">
+        <div className="space-y-4 rounded-lg border p-4">
           <h3 className="font-medium">{t('commissions.sendReply')}</h3>
           <Textarea
             placeholder={t('chat.typeMessage')}
@@ -194,28 +200,32 @@ export default function CommissionDetailPage({ params }: { params: Promise<{ id:
             onChange={(e) => setMessage(e.target.value)}
             rows={3}
           />
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <Label>{t('commissions.offerPrice')}</Label>
-              <Input type="number" value={priceOffer} onChange={(e) => setPriceOffer(e.target.value)} />
-            </div>
-            <div className="space-y-1">
-              <Label>{t('commissions.deadline')}</Label>
-              <Input type="date" value={deadlineOffer} onChange={(e) => setDeadlineOffer(e.target.value)} />
+          {/* Price + deadline only for counter-offer */}
+          <div className="rounded-md border border-dashed p-3 space-y-3">
+            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">{t('commissions.propose')} — {t('commissions.optionalTerms')}</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>{t('commissions.offerPrice')}</Label>
+                <Input type="number" value={priceOffer} onChange={(e) => setPriceOffer(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label>{t('commissions.deadline')}</Label>
+                <Input type="date" value={deadlineOffer} onChange={(e) => setDeadlineOffer(e.target.value)} />
+              </div>
             </div>
           </div>
           <div className="flex gap-2">
-            {isArtist && (
-              <Button
-                variant="outline"
-                onClick={() => respondMutation.mutate({ action: 'counter_offer', message, price_offer: priceOffer ? Number(priceOffer) : undefined, deadline_offer: deadlineOffer || undefined })}
-                disabled={respondMutation.isPending || !message}
-              >
-                {t('commissions.propose')}
-              </Button>
-            )}
+            {/* Both artist and buyer can counter-offer */}
             <Button
-              onClick={() => respondMutation.mutate({ action: 'accept', message, price_offer: priceOffer ? Number(priceOffer) : undefined, deadline_offer: deadlineOffer || undefined })}
+              variant="outline"
+              onClick={() => respondMutation.mutate({ action: 'counter_offer', message, price_offer: priceOffer ? Number(priceOffer) : undefined, deadline_offer: deadlineOffer || undefined })}
+              disabled={respondMutation.isPending || !message}
+            >
+              {t('commissions.propose')}
+            </Button>
+            {/* Accept = agree to the other party's last offer, no new terms */}
+            <Button
+              onClick={() => respondMutation.mutate({ action: 'accept', message })}
               disabled={respondMutation.isPending}
             >
               {t('commissions.accept')}

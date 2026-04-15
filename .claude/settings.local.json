@@ -69,7 +69,15 @@
       "Bash(node -e \"const ar = require\\('./messages/ar.json'\\); console.log\\(JSON.stringify\\({products: ar.products, orders: ar.orders, artist: ar.artist}, null, 2\\)\\)\")",
       "Bash(grep -E \"\\\\.\\(php|sql\\)$\")",
       "Bash(mkdir -p \"d:/apps/college/Graduation-Project/frontend/app/[locale]/artist/services/new\")",
-      "Bash(mkdir -p \"d:/apps/college/Graduation-Project/frontend/app/[locale]/artist/services/[id]/edit\")"
+      "Bash(mkdir -p \"d:/apps/college/Graduation-Project/frontend/app/[locale]/artist/services/[id]/edit\")",
+      "Bash(curl -s --insecure \"https://generativelanguage.googleapis.com/v1beta/models?key=AIzaSyAG7Vqs-BJiNVPPWAnNbt1tLB4c0HoCxiw\")",
+      "Bash(python -c \"import sys,json; models=json.load\\(sys.stdin\\).get\\('models',[]\\); [print\\(m['name'], '-', m.get\\('supportedGenerationMethods',''\\)\\) for m in models]\")",
+      "Bash(php -r ' $key = getenv\\('\\\\''GEMINI_API_KEY'\\\\''\\) ?: trim\\(file_get_contents\\('\\\\''.env'\\\\''\\) ? preg_replace\\('\\\\''/.*GEMINI_API_KEY=\\(\\\\S+\\).*/s'\\\\'', '\\\\''$1'\\\\'', file_get_contents\\('\\\\''.env'\\\\''\\)\\) : '\\\\'''\\\\''\\); echo $key; ')",
+      "Bash(php -r ':*)",
+      "Bash(rm \"d:/apps/college/Graduation-Project/frontend/app/[locale]/artist/profile/page.tsx\")",
+      "Bash(rmdir \"d:/apps/college/Graduation-Project/frontend/app/[locale]/artist/profile\")",
+      "Bash(ls d:/apps/college/Graduation-Project/frontend/app/*/\\\\\\(auth\\\\\\)/)",
+      "Bash(taskkill /F /IM node.exe)"
     ],
     "additionalDirectories": [
       "D:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\refunds",
@@ -77,7 +85,8 @@
       "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\refunds",
       "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)",
       "C:\\php-8.4.7",
-      "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\services"
+      "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\services",
+      "d:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(auth)"
     ]
   }
 }

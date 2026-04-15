@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\SendResetLinkRequest;
+use App\Mail\PasswordResetMail;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -40,9 +41,7 @@ class PasswordResetController extends ApiController
         // Send the reset email
         $resetUrl = config('app.frontend_url', 'http://localhost:3000') . '/reset-password?token=' . $token . '&email=' . urlencode($data['email']);
 
-        Mail::send('emails.password-reset', ['user' => $user, 'resetUrl' => $resetUrl], function ($message) use ($user) {
-            $message->to($user->email)->subject('Reset Your Password — Handmade Hub');
-        });
+        Mail::to($user->email)->send(new PasswordResetMail($user, $resetUrl));
 
         return $this->success(null, 'If that email exists, a reset link has been sent.');
     }

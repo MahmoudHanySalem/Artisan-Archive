@@ -17,8 +17,10 @@ class StoreProductRequest extends FormRequest
         return [
             'title'       => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
-            'price'       => ['required', 'numeric', 'min:1'],
-            'stock'       => ['required', 'integer', 'min:0'],
+            'price'         => ['required', 'numeric', 'min:1'],
+            'shipping_cost' => ['nullable', 'numeric', 'min:0'],
+            'delivery_days' => ['nullable', 'integer', 'min:1', 'max:60'],
+            'stock'         => ['required', 'integer', 'min:0'],
             'category_id' => ['nullable', 'exists:categories,id'],
             'tags'        => ['nullable', 'array'],
             'tags.*'      => ['string', 'max:50'],

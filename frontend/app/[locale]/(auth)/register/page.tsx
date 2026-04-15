@@ -44,7 +44,7 @@ export default function RegisterPage() {
     try {
       await registerUser(values);
       toast.success(t('auth.registerSuccess'));
-      router.push(`/${locale}`);
+      router.push(`/${locale}/verify-email`);
     } catch (err) {
       const e = err as ApiError;
       toast.error(e.response?.data?.message ?? t('errors.serverError'));

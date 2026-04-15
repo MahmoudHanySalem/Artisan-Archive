@@ -4,13 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
-use App\Models\ArtistProfile;
 use App\Models\User;
-use App\Models\Wallet;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class AuthController extends ApiController
 {
@@ -28,12 +25,15 @@ class AuthController extends ApiController
 
         $this->initUserProfile($user);
 
+        // Send verification email
+        EmailVerificationController::sendVerificationEmail($user);
+
         $token = $user->createToken('api')->plainTextToken;
 
         return $this->created([
             'user'  => $this->userResource($user),
             'token' => $token,
-        ], 'Registration successful.');
+        ], 'Registration successful. Please check your email to verify your account.');
     }
 
     public function login(LoginRequest $request): JsonResponse
@@ -48,6 +48,10 @@ class AuthController extends ApiController
 
         if (! $user->is_active) {
             return $this->error('Your account has been suspended.', 403);
+        }
+
+        if (! $user->email_verified_at) {
+            return $this->error('Please verify your email address before logging in.', 403, ['email_unverified' => [true]]);
         }
 
         $user->tokens()->delete(); // revoke old tokens
@@ -105,17 +109,18 @@ class AuthController extends ApiController
     public static function userResource(User $user): array
     {
         $data = [
-            'id'         => $user->id,
-            'name'       => $user->name,
-            'username'   => $user->username,
-            'email'      => $user->email,
-            'role'       => $user->role,
-            'avatar'     => $user->avatar ? \App\Helpers\ImageHelper::url($user->avatar) : null,
-            'bio'        => $user->bio,
-            'governorate'=> $user->governorate,
-            'phone'      => $user->phone,
-            'is_active'  => $user->is_active,
-            'created_at' => $user->created_at,
+            'id'                => $user->id,
+            'name'              => $user->name,
+            'username'          => $user->username,
+            'email'             => $user->email,
+            'role'              => $user->role,
+            'avatar'            => $user->avatar ? \App\Helpers\ImageHelper::url($user->avatar) : null,
+            'bio'               => $user->bio,
+            'governorate'       => $user->governorate,
+            'phone'             => $user->phone,
+            'is_active'         => $user->is_active,
+            'email_verified_at' => $user->email_verified_at,
+            'created_at'        => $user->created_at,
         ];
 
         if ($user->isArtist() && $user->relationLoaded('artistProfile') && $user->artistProfile) {

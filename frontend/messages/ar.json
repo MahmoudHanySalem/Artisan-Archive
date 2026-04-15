@@ -58,9 +58,17 @@
     "buyer": "مشتري",
     "artist": "فنان / حرفي",
     "loginSuccess": "تم تسجيل الدخول بنجاح",
-    "registerSuccess": "تم إنشاء الحساب بنجاح",
+    "registerSuccess": "تم إنشاء الحساب! يرجى التحقق من بريدك الإلكتروني لتفعيل حسابك.",
     "logoutSuccess": "تم تسجيل الخروج",
-    "googleLoginFailed": "فشل تسجيل الدخول بحساب جوجل"
+    "googleLoginFailed": "فشل تسجيل الدخول بحساب جوجل",
+    "verifyEmail": "تحقق من بريدك الإلكتروني",
+    "verifyEmailDesc": "أرسلنا رابط تحقق إلى بريدك الإلكتروني. يرجى فتح بريدك والنقر على الرابط لتفعيل حسابك.",
+    "resendEmail": "إعادة إرسال البريد",
+    "emailResent": "تم إعادة إرسال رابط التحقق. تحقق من بريدك.",
+    "verifySuccess": "تم التحقق من البريد! يمكنك الآن تسجيل الدخول.",
+    "verifyExpired": "انتهت صلاحية رابط التحقق. يرجى إعادة الإرسال.",
+    "verifyInvalid": "رابط التحقق غير صالح.",
+    "emailUnverified": "يرجى التحقق من بريدك الإلكتروني قبل تسجيل الدخول."
   },
   "products": {
     "title": "المنتجات",
@@ -87,7 +95,13 @@
     "yourRating": "تقييمك",
     "yourComment": "تعليقك",
     "reviewSuccess": "تم إضافة مراجعتك بنجاح",
-    "anonymous": "مجهول"
+    "anonymous": "مجهول",
+    "freeShipping": "شحن مجاني",
+    "shippingCost": "الشحن: {cost} ج.م",
+    "deliveryDays": "التسليم المتوقع: {days} يوم",
+    "shippingInfo": "الشحن والتوصيل",
+    "shippingCostLabel": "تكلفة الشحن (ج.م، 0 = مجاني)",
+    "deliveryDaysLabel": "وقت التسليم المتوقع (أيام)"
   },
   "cart": {
     "title": "سلة التسوق",
@@ -153,7 +167,8 @@
     "completed": "مكتمل",
     "delivered": "تم التسليم",
     "disputed": "متنازع عليه",
-    "propose":"تقديم عرض",
+    "propose": "تقديم عرض",
+    "optionalTerms": "شروط جديدة اختيارية",
     "proposedPrice": "السعر المقترح",
     "accept": "قبول",
     "decline": "رفض",
@@ -223,6 +238,12 @@
     "txDebit": "خصم",
     "txHold": "تجميد",
     "txRelease": "إفراج",
+    "bankInfo": "بيانات البنك",
+    "bankName": "اسم البنك",
+    "accountNumber": "رقم الحساب",
+    "accountHolderName": "اسم صاحب الحساب",
+    "bankInfoSaved": "تم حفظ بيانات البنك",
+    "bankInfoHint": "ستُملأ هذه البيانات تلقائياً عند طلب سحب الأموال",
     "txCommission": "عمولة منصة"
   },
   "refunds": {
@@ -294,7 +315,13 @@
     "currentImages": "الصور الحالية",
     "addMoreImages": "إضافة صور جديدة",
     "saveChanges": "حفظ التغييرات",
-    "stock": "المخزون"
+    "stock": "المخزون",
+    "bankInfo": "بيانات البنك",
+    "bankName": "اسم البنك",
+    "accountNumber": "رقم الحساب",
+    "accountHolderName": "اسم صاحب الحساب",
+    "bankInfoSaved": "تم حفظ بيانات البنك",
+    "bankInfoHint": "ستُملأ هذه البيانات تلقائياً عند طلب سحب الأموال"
   },
   "notifications": {
     "title": "الإشعارات",
@@ -317,7 +344,13 @@
     "confirmPassword": "تأكيد كلمة المرور",
     "profileUpdated": "تم تحديث الملف الشخصي",
     "passwordChanged": "تم تغيير كلمة المرور",
-    "passwordConfirmation": "تأكيد كلمة المرور الجديدة"
+    "passwordConfirmation": "تأكيد كلمة المرور الجديدة",
+    "dangerZone": "منطقة الخطر",
+    "deleteAccount": "حذف الحساب",
+    "deleteAccountDesc": "حذف حسابك وجميع بياناتك المرتبطة به نهائياً. لا يمكن التراجع عن هذا الإجراء.",
+    "deleteAccountConfirmTitle": "هل أنت متأكد؟",
+    "deleteAccountConfirmDesc": "سيؤدي هذا إلى حذف حسابك وجميع بياناتك نهائياً ولا يمكن التراجع عنه.",
+    "deleteAccountSuccess": "تم حذف الحساب بنجاح"
   },
   "password": {
     "forgot": "نسيت كلمة المرور",

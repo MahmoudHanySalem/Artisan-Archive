@@ -30,6 +30,7 @@ class User extends Authenticatable implements FilamentUser
         'governorate',
         'phone',
         'is_active',
+        'email_verified_at',
     ];
 
     protected $hidden = [

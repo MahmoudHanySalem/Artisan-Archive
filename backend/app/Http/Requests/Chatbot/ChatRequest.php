@@ -14,11 +14,9 @@ class ChatRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'message'        => ['required', 'string', 'max:2000'],
-            'history'        => ['sometimes', 'array', 'max:20'],
-            'history.*.role' => ['required_with:history', 'in:user,model'],
-            'history.*.parts'=> ['required_with:history', 'array'],
-            'history.*.parts.*.text' => ['required_with:history', 'string'],
+            'history'        => ['required', 'array', 'min:1', 'max:40'],
+            'history.*.role' => ['required', 'in:user,model'],
+            'history.*.text' => ['required', 'string', 'max:4000'],
         ];
     }
 }

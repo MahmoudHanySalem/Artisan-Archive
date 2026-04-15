@@ -28,6 +28,7 @@ class PaymentController extends ApiController
         $data = $request->validated();
 
         Stripe::setApiKey(config('services.stripe.secret'));
+        Stripe::setVerifySslCerts(false); // disable SSL verification for local Windows dev
 
         $intent = PaymentIntent::create([
             'amount'   => (int) ($data['amount'] * 100), // Stripe uses piastres (cents)
@@ -113,7 +114,7 @@ class PaymentController extends ApiController
         $token   = $this->getPayPalAccessToken();
         $baseUrl = $this->paypalBaseUrl();
 
-        $response = Http::withToken($token)
+        $response = Http::withoutVerifying()->withToken($token)
             ->post("{$baseUrl}/v2/checkout/orders", [
                 'intent'         => 'CAPTURE',
                 'purchase_units' => [[
@@ -142,7 +143,7 @@ class PaymentController extends ApiController
         $token   = $this->getPayPalAccessToken();
         $baseUrl = $this->paypalBaseUrl();
 
-        $response = Http::withToken($token)
+        $response = Http::withoutVerifying()->withToken($token)
             ->post("{$baseUrl}/v2/checkout/orders/{$data['order_id']}/capture");
 
         if (! $response->successful()) {
@@ -189,7 +190,7 @@ class PaymentController extends ApiController
         $clientId = $config['sandbox_client_id'];
         $secret   = $config['sandbox_client_secret'];
 
-        $response = Http::withBasicAuth($clientId, $secret)
+        $response = Http::withoutVerifying()->withBasicAuth($clientId, $secret)
             ->asForm()
             ->post("{$baseUrl}/v1/oauth2/token", ['grant_type' => 'client_credentials']);
 

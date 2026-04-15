@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\RefundController;
 use App\Http\Controllers\Api\V1\ChatbotController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ArtistProfileController;
+use App\Http\Controllers\Api\V1\EmailVerificationController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\UserProfileController;
 use App\Http\Controllers\Api\V1\ArtistServiceController;
@@ -36,6 +37,8 @@ Route::prefix('auth')->group(function () {
     Route::get('google/callback', [GoogleOAuthController::class, 'callback']);
     Route::post('password/forgot', [PasswordResetController::class, 'sendResetLink']);
     Route::post('password/reset', [PasswordResetController::class, 'reset']);
+    Route::post('email/verify', [EmailVerificationController::class, 'verify']);
+    Route::post('email/resend', [EmailVerificationController::class, 'send'])->middleware('auth:sanctum');
 });
 
 // ── Public routes ──────────────────────────────────────────────────────────
@@ -59,6 +62,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('profile', [UserProfileController::class, 'show']);
     Route::post('profile', [UserProfileController::class, 'update']);
     Route::post('profile/change-password', [UserProfileController::class, 'changePassword']);
+    Route::delete('profile', [UserProfileController::class, 'deleteAccount']);
 
     // Products (artist-owned)
     Route::post('products', [ProductController::class, 'store']);
@@ -117,7 +121,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('refunds/{refund}', [RefundController::class, 'show']);
 
     // AI Chatbot
-    Route::post('chatbot/chat', [ChatbotController::class, 'chat']);
+    Route::post('chatbot', [ChatbotController::class, 'chat']);
 
     // Notifications
     Route::get('notifications', [NotificationController::class, 'index']);
