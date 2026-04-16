@@ -8,6 +8,7 @@ use App\Mail\OrderPlacedMail;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\ShippingRate;
 use App\Models\User;
 use App\Services\NotificationService;
 use App\Services\WalletService;
@@ -64,12 +65,20 @@ class OrderController extends ApiController
         }
 
         $order = DB::transaction(function () use ($data, $cart, $request) {
-            $total = $cart->items->sum(fn ($i) => $i->product->price * $i->quantity);
+            $subtotal = $cart->items->sum(fn ($i) => $i->product->price * $i->quantity);
+
+            // Resolve shipping cost from the buyer's governorate
+            $governorate  = $data['shipping_address']['governorate'] ?? '';
+            $shippingRate = ShippingRate::where('governorate', $governorate)
+                ->where('is_available', true)
+                ->first();
+            $shippingCost = $shippingRate ? (float) $shippingRate->cost : 0;
 
             $order = Order::create([
                 'buyer_id'                 => $request->user()->id,
                 'status'                   => 'placed',
-                'total_egp'                => $total,
+                'total_egp'                => round($subtotal + $shippingCost, 2),
+                'shipping_cost_egp'        => $shippingCost,
                 'payment_method'           => $data['payment_method'],
                 'payment_status'           => $data['payment_method'] === 'cod' ? 'pending' : 'paid',
                 'stripe_payment_intent_id' => $data['stripe_payment_intent_id'] ?? null,
@@ -308,8 +317,9 @@ class OrderController extends ApiController
             'status'         => $order->status,
             'payment_method' => $order->payment_method,
             'payment_status' => $order->payment_status,
-            'total_egp'      => $order->total_egp,
-            'shipping_address' => $order->shipping_address,
+            'total_egp'         => $order->total_egp,
+            'shipping_cost_egp' => $order->shipping_cost_egp,
+            'shipping_address'  => $order->shipping_address,
             'notes'          => $order->notes,
             'delivered_at'   => $order->delivered_at,
             'created_at'     => $order->created_at,

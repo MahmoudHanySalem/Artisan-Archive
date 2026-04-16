@@ -96,12 +96,8 @@
     "yourComment": "تعليقك",
     "reviewSuccess": "تم إضافة مراجعتك بنجاح",
     "anonymous": "مجهول",
-    "freeShipping": "شحن مجاني",
-    "shippingCost": "الشحن: {cost} ج.م",
-    "deliveryDays": "التسليم المتوقع: {days} يوم",
     "shippingInfo": "الشحن والتوصيل",
-    "shippingCostLabel": "تكلفة الشحن (ج.م، 0 = مجاني)",
-    "deliveryDaysLabel": "وقت التسليم المتوقع (أيام)"
+    "shippingCalculatedAtCheckout": "تكلفة الشحن تُحسب عند الدفع بناءً على محافظتك"
   },
   "cart": {
     "title": "سلة التسوق",
@@ -119,14 +115,20 @@
     "addressLine": "العنوان التفصيلي",
     "city": "المدينة",
     "governorate": "المحافظة",
+    "selectGovernorate": "اختر محافظتك",
     "phone": "رقم الهاتف",
     "paymentMethod": "طريقة الدفع",
     "stripe": "بطاقة ائتمان (Stripe)",
     "paypal": "PayPal",
     "cod": "الدفع عند الاستلام",
     "orderSummary": "ملخص الطلب",
+    "subtotal": "المجموع الفرعي",
+    "shipping": "الشحن",
+    "shippingFree": "مجاني",
+    "deliveryEstimate": "{min}–{max} أيام عمل",
     "placeOrder": "تأكيد الطلب",
-    "orderPlaced": "تم تقديم طلبك بنجاح"
+    "orderPlaced": "تم تقديم طلبك بنجاح",
+    "selectGovFirst": "اختر المحافظة لعرض تكلفة الشحن"
   },
   "orders": {
     "title": "طلباتي",

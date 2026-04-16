@@ -23,8 +23,6 @@ interface FormData {
   title: string;
   description?: string;
   price: string;
-  shipping_cost: string;
-  delivery_days: string;
   stock: string;
   category_id: string;
   status: 'draft' | 'active';
@@ -72,8 +70,6 @@ export default function EditProductPage() {
         title: product.title,
         description: product.description ?? '',
         price: String(product.price),
-        shipping_cost: String(product.shipping_cost ?? 0),
-        delivery_days: product.delivery_days ? String(product.delivery_days) : '',
         stock: String(product.stock),
         category_id: String(product.category?.id ?? ''),
         status: product.status as 'draft' | 'active',
@@ -92,8 +88,6 @@ export default function EditProductPage() {
       const payload = {
         ...values,
         price: Number(values.price),
-        shipping_cost: values.shipping_cost ? Number(values.shipping_cost) : 0,
-        delivery_days: values.delivery_days ? Number(values.delivery_days) : undefined,
         stock: Number(values.stock),
         category_id: Number(values.category_id),
       };
@@ -174,16 +168,6 @@ export default function EditProductPage() {
                 <Label>{t('artist.stockQuantity')} *</Label>
                 <Input type="number" {...register('stock', { required: true })} />
                 {errors.stock && <p className="text-sm text-destructive">{t('common.required')}</p>}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>{t('products.shippingCostLabel')}</Label>
-                <Input type="number" step="0.01" min="0" {...register('shipping_cost')} />
-              </div>
-              <div className="space-y-1">
-                <Label>{t('products.deliveryDaysLabel')}</Label>
-                <Input type="number" min="1" max="60" {...register('delivery_days')} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">

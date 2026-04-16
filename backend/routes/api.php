@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\EmailVerificationController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\UserProfileController;
 use App\Http\Controllers\Api\V1\ArtistServiceController;
+use App\Http\Controllers\Api\V1\ShippingController;
 use App\Http\Controllers\Api\V1\StubController;
 
 /*
@@ -50,6 +51,7 @@ Route::get('products/{product}/reviews', [ProductReviewController::class, 'index
 Route::get('artists/{username}', [ArtistProfileController::class, 'show']);
 Route::get('services', [ArtistServiceController::class, 'index']);
 Route::get('services/{service}', [ArtistServiceController::class, 'show']);
+Route::get('shipping/rates', [ShippingController::class, 'rates']);
 
 // ── Authenticated routes ───────────────────────────────────────────────────
 Route::middleware('auth:sanctum')->group(function () {

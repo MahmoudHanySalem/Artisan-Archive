@@ -77,7 +77,9 @@
       "Bash(rm \"d:/apps/college/Graduation-Project/frontend/app/[locale]/artist/profile/page.tsx\")",
       "Bash(rmdir \"d:/apps/college/Graduation-Project/frontend/app/[locale]/artist/profile\")",
       "Bash(ls d:/apps/college/Graduation-Project/frontend/app/*/\\\\\\(auth\\\\\\)/)",
-      "Bash(taskkill /F /IM node.exe)"
+      "Bash(taskkill /F /IM node.exe)",
+      "Bash(curl -s \"http://localhost:8000/api/v1/shipping/rates\")",
+      "Bash(python -m json.tool)"
     ],
     "additionalDirectories": [
       "D:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\refunds",

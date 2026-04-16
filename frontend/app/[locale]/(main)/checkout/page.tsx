@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import api from '@/lib/axios';
@@ -16,8 +16,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import type { ApiResponse } from '@/types/api';
-import type { ApiError } from '@/types/api';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { ApiResponse, ApiError } from '@/types/api';
+
+interface ShippingRate {
+  governorate: string;
+  governorate_ar: string;
+  cost: number;
+  delivery_days_min: number;
+  delivery_days_max: number;
+}
 
 interface ShippingForm {
   name: string;
@@ -45,10 +53,22 @@ function CheckoutForm() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
   const [processing, setProcessing] = useState(false);
 
-  const items = cart?.items ?? [];
-  const total = cart?.total ?? items.reduce((s, i) => s + (i.product?.price ?? 0) * i.quantity, 0);
+  const { data: shippingRates = [] } = useQuery<ShippingRate[]>({
+    queryKey: ['shipping-rates'],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<ShippingRate[]>>('/shipping/rates');
+      return data.data;
+    },
+    staleTime: 30 * 60 * 1000,
+  });
 
-  const { register, handleSubmit, formState: { errors } } = useForm<ShippingForm>();
+  const { register, handleSubmit, control, watch, formState: { errors } } = useForm<ShippingForm>();
+  const selectedGovernorate = watch('governorate');
+
+  const selectedRate = shippingRates.find((r) => r.governorate === selectedGovernorate) ?? null;
+  const productsTotal = cart?.total ?? (cart?.items ?? []).reduce((s, i) => s + (i.product?.price ?? 0) * i.quantity, 0);
+  const shippingCost = selectedRate?.cost ?? 0;
+  const grandTotal = productsTotal + shippingCost;
 
   const handleOrderSuccess = () => {
     clearCartStore();
@@ -59,6 +79,10 @@ function CheckoutForm() {
   };
 
   const onSubmit = async (values: ShippingForm) => {
+    if (!selectedRate) {
+      toast.error(t('checkout.selectGovFirst'));
+      return;
+    }
     setProcessing(true);
 
     try {
@@ -75,12 +99,10 @@ function CheckoutForm() {
           return;
         }
 
-        // 1. Create payment intent
         const { data: intentData } = await api.post<ApiResponse<{ client_secret: string; payment_intent_id: string }>>('/payments/stripe/intent', {
-          amount: total,
+          amount: grandTotal,
         });
 
-        // 2. Confirm card payment
         const cardElement = elements.getElement(CardElement);
         if (!cardElement) {
           toast.error('Card element not found');
@@ -99,7 +121,6 @@ function CheckoutForm() {
         }
 
         if (paymentIntent?.status === 'succeeded') {
-          // 3. Create order with payment intent ID
           await api.post('/orders', {
             shipping_address: values,
             payment_method: 'stripe',
@@ -108,18 +129,15 @@ function CheckoutForm() {
           handleOrderSuccess();
         }
       } else if (paymentMethod === 'paypal') {
-        // 1. Create PayPal order
         const { data: paypalData } = await api.post<ApiResponse<{ order_id: string; approve_url: string | null }>>('/payments/paypal/create', {
-          amount: total,
+          amount: grandTotal,
         });
 
         if (paypalData.data.approve_url) {
-          // Store shipping data in sessionStorage for the return
           sessionStorage.setItem('pending_paypal_order', JSON.stringify({
             shipping_address: values,
             paypal_order_id: paypalData.data.order_id,
           }));
-          // 2. Redirect to PayPal approval
           window.location.href = paypalData.data.approve_url;
         } else {
           toast.error('PayPal redirect URL not available');
@@ -133,6 +151,7 @@ function CheckoutForm() {
     }
   };
 
+  const items = cart?.items ?? [];
   const paymentOptions: { value: PaymentMethod; label: string }[] = [
     { value: 'cod', label: t('checkout.cod') },
     { value: 'stripe', label: t('checkout.stripe') },
@@ -168,8 +187,31 @@ function CheckoutForm() {
                   </div>
                   <div className="space-y-1">
                     <Label>{t('checkout.governorate')}</Label>
-                    <Input {...register('governorate', { required: true, minLength: 2 })} />
+                    <Controller
+                      name="governorate"
+                      control={control}
+                      rules={{ required: true }}
+                      render={({ field }) => (
+                        <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                          <SelectTrigger>
+                            <SelectValue placeholder={t('checkout.selectGovernorate')} />
+                          </SelectTrigger>
+                          <SelectContent className="max-h-60">
+                            {shippingRates.map((r) => (
+                              <SelectItem key={r.governorate} value={r.governorate}>
+                                {locale === 'ar' ? r.governorate_ar : r.governorate}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
                     {errors.governorate && <p className="text-sm text-destructive">{t('common.required')}</p>}
+                    {selectedRate && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {t('checkout.deliveryEstimate', { min: selectedRate.delivery_days_min, max: selectedRate.delivery_days_max })}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="space-y-1">
@@ -195,17 +237,12 @@ function CheckoutForm() {
                 </label>
               ))}
 
-              {/* Stripe Card Element */}
               {paymentMethod === 'stripe' && (
                 <div className="mt-4 p-4 rounded-lg border bg-background">
                   <CardElement
                     options={{
                       style: {
-                        base: {
-                          fontSize: '16px',
-                          color: '#424770',
-                          '::placeholder': { color: '#aab7c4' },
-                        },
+                        base: { fontSize: '16px', color: '#424770', '::placeholder': { color: '#aab7c4' } },
                         invalid: { color: '#9e2146' },
                       },
                     }}
@@ -227,11 +264,26 @@ function CheckoutForm() {
               </div>
             ))}
             <Separator />
+            <div className="flex justify-between text-sm text-muted-foreground">
+              <span>{t('checkout.subtotal')}</span>
+              <span>{productsTotal.toLocaleString()} {t('common.currency')}</span>
+            </div>
+            <div className="flex justify-between text-sm text-muted-foreground">
+              <span>{t('checkout.shipping')}</span>
+              {selectedRate ? (
+                <span className={shippingCost === 0 ? 'text-green-600' : ''}>
+                  {shippingCost === 0 ? t('checkout.shippingFree') : `${shippingCost.toLocaleString()} ${t('common.currency')}`}
+                </span>
+              ) : (
+                <span className="italic text-xs">{t('checkout.selectGovFirst')}</span>
+              )}
+            </div>
+            <Separator />
             <div className="flex justify-between font-semibold">
               <span>{t('cart.total')}</span>
-              <span>{total.toLocaleString()} {t('common.currency')}</span>
+              <span>{grandTotal.toLocaleString()} {t('common.currency')}</span>
             </div>
-            <Button type="submit" form="checkout-form" className="w-full" disabled={processing || items.length === 0}>
+            <Button type="submit" form="checkout-form" className="w-full" disabled={processing || items.length === 0 || !selectedGovernorate}>
               {processing ? t('common.loading') : t('checkout.placeOrder')}
             </Button>
           </CardContent>

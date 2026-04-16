@@ -96,12 +96,8 @@
     "yourComment": "Your Comment",
     "reviewSuccess": "Review submitted successfully",
     "anonymous": "Anonymous",
-    "freeShipping": "Free Shipping",
-    "shippingCost": "Shipping: {cost} EGP",
-    "deliveryDays": "Estimated delivery: {days} days",
     "shippingInfo": "Shipping & Delivery",
-    "shippingCostLabel": "Shipping Cost (EGP, 0 = free)",
-    "deliveryDaysLabel": "Estimated Delivery (days)"
+    "shippingCalculatedAtCheckout": "Shipping cost is calculated at checkout based on your governorate"
   },
   "cart": {
     "title": "Shopping Cart",
@@ -119,14 +115,20 @@
     "addressLine": "Detailed Address",
     "city": "City",
     "governorate": "Governorate",
+    "selectGovernorate": "Select your governorate",
     "phone": "Phone Number",
     "paymentMethod": "Payment Method",
     "stripe": "Credit Card (Stripe)",
     "paypal": "PayPal",
     "cod": "Cash on Delivery",
     "orderSummary": "Order Summary",
+    "subtotal": "Subtotal",
+    "shipping": "Shipping",
+    "shippingFree": "Free",
+    "deliveryEstimate": "{min}–{max} business days",
     "placeOrder": "Place Order",
-    "orderPlaced": "Your order has been placed successfully"
+    "orderPlaced": "Your order has been placed successfully",
+    "selectGovFirst": "Select a governorate to see shipping cost"
   },
   "orders": {
     "title": "My Orders",

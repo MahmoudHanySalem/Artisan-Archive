@@ -23,6 +23,7 @@ class Order extends Model
         'stripe_payment_intent_id',
         'paypal_order_id',
         'shipping_address',
+        'shipping_cost_egp',
         'notes',
         'delivered_at',
     ];
@@ -31,8 +32,9 @@ class Order extends Model
     {
         return [
             'shipping_address' => 'array',
-            'total_egp'        => 'decimal:2',
-            'delivered_at'     => 'datetime',
+            'total_egp'          => 'decimal:2',
+            'shipping_cost_egp'  => 'decimal:2',
+            'delivered_at'       => 'datetime',
         ];
     }
 
