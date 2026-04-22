@@ -147,6 +147,28 @@ class ProductController extends ApiController
         return $this->success($products);
     }
 
+    public function artistProductsStats(Request $request): JsonResponse
+    {
+        $this->authorizeArtist($request);
+
+        $artistId   = $request->user()->id;
+        $lowStockAt = 5;
+
+        $total  = Product::where('artist_id', $artistId)->count();
+        $active = Product::where('artist_id', $artistId)->where('status', 'active')->count();
+        $low    = Product::where('artist_id', $artistId)
+            ->where('status', 'active')
+            ->where('stock', '>', 0)
+            ->where('stock', '<=', $lowStockAt)
+            ->count();
+
+        return $this->success([
+            'total'     => $total,
+            'active'    => $active,
+            'low_stock' => $low,
+        ]);
+    }
+
     // ── Resources & Authorization ─────────────────────────────────────────────
 
     public static function productResource(Product $product, bool $withReviews = false): array

@@ -12,9 +12,11 @@ use App\Models\ShippingRate;
 use App\Models\User;
 use App\Services\NotificationService;
 use App\Services\WalletService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class OrderController extends ApiController
 {
@@ -31,11 +33,11 @@ class OrderController extends ApiController
             ? Order::whereHas('items', fn ($q) => $q->where('artist_id', $user->id))
             : Order::where('buyer_id', $user->id);
 
-        $orders = $query->with(['items.product', 'buyer'])
+        $orders = $query->with(['items.product.images', 'buyer'])
             ->orderByDesc('created_at')
             ->paginate(10);
 
-        return $this->paginated($orders);
+        return $this->paginated($orders->through(fn ($o) => $this->orderResource($o)));
     }
 
     public function show(Request $request, Order $order): JsonResponse
@@ -295,6 +297,41 @@ class OrderController extends ApiController
         });
 
         return $this->success($this->orderResource($order->fresh(['items.product'])), 'Order cancelled.');
+    }
+
+    public function invoice(Request $request, Order $order): HttpResponse
+    {
+        $this->authorizeOrderAccess($request, $order);
+
+        $order->load(['items.product', 'items.artist', 'buyer']);
+
+        $subtotal = (float) $order->items->sum('subtotal_egp');
+        $shippingFee = (float) ($order->shipping_cost_egp ?? 0);
+        $tax = max(0, (float) $order->total_egp - $subtotal - $shippingFee);
+
+        $paymentLabel = match ($order->payment_method) {
+            'stripe' => 'Credit Card (Stripe)',
+            'paypal' => 'PayPal',
+            'cod'    => 'Cash on Delivery',
+            default  => ucfirst((string) $order->payment_method),
+        };
+
+        $address = is_array($order->shipping_address)
+            ? $order->shipping_address
+            : (array) json_decode((string) $order->shipping_address, true);
+
+        $pdf = Pdf::loadView('invoices.order', [
+            'order'        => $order,
+            'address'      => $address,
+            'subtotal'     => $subtotal,
+            'shippingFee'  => $shippingFee,
+            'tax'          => $tax,
+            'paymentLabel' => $paymentLabel,
+        ])->setPaper('a4');
+
+        $filename = 'invoice-'.$order->order_number.'.pdf';
+
+        return $pdf->download($filename);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

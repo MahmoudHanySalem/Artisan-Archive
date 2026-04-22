@@ -4,7 +4,10 @@ import { useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { Loader2 } from 'lucide-react';
+
 import { useAuthStore } from '@/stores/authStore';
+import { AuthCard, AuthHeading } from '@/components/shared/AuthLayout';
 import type { User } from '@/types/models';
 
 export default function GoogleCallbackPage() {
@@ -35,8 +38,16 @@ export default function GoogleCallbackPage() {
   }, [searchParams, router, locale, setAuth, t]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <p className="text-muted-foreground">{t('common.loading')}</p>
-    </div>
+    <AuthCard>
+      <div className="flex flex-col items-center gap-4 py-4 text-center">
+        <div className="inline-flex size-16 items-center justify-center rounded-full bg-[#fbf2ee] text-primary">
+          <Loader2 className="size-8 animate-spin" strokeWidth={1.75} />
+        </div>
+        <AuthHeading
+          title={t('common.loading')}
+          subtitle={t('auth.loginWithGoogle')}
+        />
+      </div>
+    </AuthCard>
   );
 }
