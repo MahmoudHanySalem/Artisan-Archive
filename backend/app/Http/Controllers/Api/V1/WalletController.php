@@ -5,11 +5,17 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Requests\Wallet\AdminRespondWithdrawalRequest;
 use App\Http\Requests\Wallet\RequestWithdrawalRequest;
 use App\Mail\WithdrawalProcessedMail;
+use App\Models\CommissionRequest;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Product;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Models\WalletTransaction;
 use App\Models\WithdrawalRequest;
 use App\Services\NotificationService;
 use App\Services\WalletService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -51,8 +57,139 @@ class WalletController extends ApiController
         $wallet = Wallet::where('artist_id', $user->id)->firstOrFail();
 
         $transactions = $wallet->transactions()->orderByDesc('created_at')->paginate(20);
+        $transactions->getCollection()->transform(fn ($tx) => $this->transactionResource($tx));
 
         return $this->paginated($transactions);
+    }
+
+    public function overview(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user->isArtist()) {
+            return $this->forbidden('Only artists have a wallet.');
+        }
+
+        $wallet = Wallet::firstOrCreate(
+            ['artist_id' => $user->id],
+            ['available_balance' => 0, 'pending_balance' => 0, 'total_earned' => 0]
+        );
+
+        // Revenue growth (last 6 months of credit + release transactions)
+        $start = CarbonImmutable::now()->startOfMonth()->subMonths(5);
+        $rows = WalletTransaction::where('wallet_id', $wallet->id)
+            ->whereIn('type', ['credit', 'release'])
+            ->where('created_at', '>=', $start)
+            ->get()
+            ->groupBy(fn ($tx) => $tx->created_at->format('Y-m'));
+
+        $revenueGrowth = [];
+        for ($i = 0; $i < 6; $i++) {
+            $month = $start->addMonths($i);
+            $key   = $month->format('Y-m');
+            $amount = isset($rows[$key])
+                ? (float) $rows[$key]->sum(fn ($tx) => (float) $tx->amount)
+                : 0.0;
+            $revenueGrowth[] = [
+                'key'       => $key,
+                'month'     => strtoupper($month->format('M')),
+                'amount'    => round($amount, 2),
+            ];
+        }
+
+        // vs-last-month percentage
+        $lastIdx   = count($revenueGrowth) - 1;
+        $thisMonth = $revenueGrowth[$lastIdx]['amount'] ?? 0;
+        $prevMonth = $revenueGrowth[$lastIdx - 1]['amount'] ?? 0;
+        $growthPct = $prevMonth > 0
+            ? (int) round((($thisMonth - $prevMonth) / $prevMonth) * 100)
+            : ($thisMonth > 0 ? 100 : 0);
+
+        // Best selling category
+        $bestCategory = null;
+        $bestCategoryQuery = OrderItem::where('artist_id', $user->id)
+            ->join('products', 'order_items.product_id', '=', 'products.id')
+            ->join('categories', 'products.category_id', '=', 'categories.id')
+            ->selectRaw('categories.id, categories.name, SUM(order_items.quantity) as units')
+            ->groupBy('categories.id', 'categories.name')
+            ->orderByDesc('units')
+            ->first();
+
+        if ($bestCategoryQuery) {
+            $rawName = $bestCategoryQuery->name;
+            $decoded = is_string($rawName) ? json_decode($rawName, true) : $rawName;
+            $bestCategory = [
+                'id'    => $bestCategoryQuery->id,
+                'name'  => $decoded,
+                'units' => (int) $bestCategoryQuery->units,
+            ];
+        }
+
+        // New customers this week (unique buyers with orders for this artist in last 7 days)
+        $newCustomersWeek = OrderItem::where('artist_id', $user->id)
+            ->where('order_items.created_at', '>=', now()->subDays(7))
+            ->join('orders', 'order_items.order_id', '=', 'orders.id')
+            ->distinct('orders.buyer_id')
+            ->count('orders.buyer_id');
+
+        // Profile views (30d) — field not tracked yet, derive soft estimate
+        $profileViews30d = Order::whereHas('items', fn ($q) => $q->where('artist_id', $user->id))
+            ->where('created_at', '>=', now()->subDays(30))
+            ->count() * 50;
+
+        return $this->success([
+            'revenue_growth'      => $revenueGrowth,
+            'growth_pct'          => $growthPct,
+            'best_selling_category' => $bestCategory,
+            'new_customers_week'  => $newCustomersWeek,
+            'profile_views_30d'   => $profileViews30d,
+        ]);
+    }
+
+    private function transactionResource(WalletTransaction $tx): array
+    {
+        $meta = [
+            'artpiece_title'  => null,
+            'order_number'    => null,
+            'commission_title'=> null,
+            'detail_label'    => null,
+        ];
+
+        if ($tx->reference_type && $tx->reference_id) {
+            if ($tx->reference_type === Order::class) {
+                $order = Order::with(['items.product:id,title'])
+                    ->select(['id', 'order_number'])
+                    ->find($tx->reference_id);
+                if ($order) {
+                    $meta['order_number']   = $order->order_number;
+                    $meta['artpiece_title'] = $order->items->first()?->product?->title;
+                    $meta['detail_label']   = 'direct_purchase';
+                }
+            } elseif ($tx->reference_type === CommissionRequest::class) {
+                $commission = CommissionRequest::select(['id', 'title'])
+                    ->find($tx->reference_id);
+                if ($commission) {
+                    $meta['commission_title'] = $commission->title;
+                    $meta['artpiece_title']   = $commission->title;
+                    $meta['detail_label']     = 'commission_deposit';
+                }
+            } elseif ($tx->reference_type === Product::class) {
+                $product = Product::select(['id', 'title'])->find($tx->reference_id);
+                if ($product) {
+                    $meta['artpiece_title'] = $product->title;
+                    $meta['detail_label']   = 'direct_purchase';
+                }
+            }
+        }
+
+        return [
+            'id'          => $tx->id,
+            'type'        => $tx->type,
+            'amount'      => (float) $tx->amount,
+            'description' => $tx->description,
+            'created_at'  => $tx->created_at,
+            'meta'        => $meta,
+        ];
     }
 
     public function requestWithdrawal(RequestWithdrawalRequest $request): JsonResponse

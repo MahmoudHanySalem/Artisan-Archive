@@ -1,12 +1,11 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { MessageCircle, X, Send } from 'lucide-react';
+import { Sparkles, X, Send } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMutation } from '@tanstack/react-query';
+
 import api from '@/lib/axios';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type { ApiResponse } from '@/types/api';
 import type { ChatMessage } from '@/types/models';
@@ -19,10 +18,15 @@ export default function ChatbotWidget() {
   ]);
   const [input, setInput] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  useEffect(() => {
+    if (open) setTimeout(() => inputRef.current?.focus(), 120);
+  }, [open]);
 
   const mutation = useMutation({
     mutationFn: (history: ChatMessage[]) =>
@@ -31,78 +35,116 @@ export default function ChatbotWidget() {
       setMessages((prev) => [...prev, { role: 'model', text: data.data.reply }]);
     },
     onError: () => {
-      setMessages((prev) => [...prev, { role: 'model', text: t('errors.serverError') }]);
+      setMessages((prev) => [
+        ...prev,
+        { role: 'model', text: t('errors.serverError') },
+      ]);
     },
   });
 
   const sendMessage = () => {
-    if (!input.trim()) return;
-    const userMsg: ChatMessage = { role: 'user', text: input.trim() };
-    const next = [...messages, userMsg];
+    const text = input.trim();
+    if (!text) return;
+    const next: ChatMessage[] = [...messages, { role: 'user', text }];
     setMessages(next);
     setInput('');
     mutation.mutate(next);
   };
 
   return (
-    <div className="fixed bottom-6 end-6 z-50 flex flex-col items-end gap-3">
-      {open && (
-        <div className="w-80 rounded-2xl border bg-background shadow-xl overflow-hidden flex flex-col" style={{ height: '420px' }}>
-          {/* Header */}
-          <div className="flex items-center justify-between bg-primary p-3">
-            <span className="font-semibold text-primary-foreground text-sm">{t('chatbot.title')}</span>
-            <button onClick={() => setOpen(false)} className="text-primary-foreground/80 hover:text-primary-foreground">
-              <X size={16} />
+    <div className="fixed bottom-6 inset-e-6 z-40 flex flex-col items-end gap-3">
+      {open ? (
+        <div
+          className="flex w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border/60 bg-background shadow-[0_20px_60px_rgba(30,27,25,0.18)]"
+          style={{ height: '480px' }}
+        >
+          <div className="flex items-center justify-between bg-gradient-to-l from-[#bb563b] to-[#9b3f25] px-4 py-3 text-white">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex size-8 items-center justify-center rounded-full bg-white/15">
+                <Sparkles className="size-4" strokeWidth={1.75} />
+              </span>
+              <span className="font-(family-name:--font-display) text-sm font-bold">
+                {t('chatbot.title')}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close"
+              className="rounded-full p-1 text-white/80 transition hover:bg-white/10 hover:text-white"
+            >
+              <X className="size-4" strokeWidth={1.75} />
             </button>
           </div>
 
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-2">
+          <div className="flex-1 space-y-3 overflow-y-auto bg-[#fff8f5] px-4 py-4">
             {messages.map((msg, i) => (
-              <div key={i} className={cn('flex', msg.role === 'user' ? 'justify-end' : 'justify-start')}>
-                <div className={cn(
-                  'max-w-[75%] rounded-2xl px-3 py-2 text-sm',
-                  msg.role === 'user'
-                    ? 'bg-primary text-primary-foreground rounded-ee-sm'
-                    : 'bg-muted rounded-es-sm'
-                )}>
+              <div
+                key={i}
+                className={cn(
+                  'flex',
+                  msg.role === 'user' ? 'justify-end' : 'justify-start'
+                )}
+              >
+                <div
+                  className={cn(
+                    'max-w-[78%] rounded-lg px-3 py-2 text-sm leading-relaxed shadow-button',
+                    msg.role === 'user'
+                      ? 'rounded-ee-sm bg-gradient-to-l from-[#bb563b] to-[#9b3f25] text-white'
+                      : 'rounded-es-sm bg-white text-ink'
+                  )}
+                >
                   {msg.text}
                 </div>
               </div>
             ))}
-            {mutation.isPending && (
+            {mutation.isPending ? (
               <div className="flex justify-start">
-                <div className="bg-muted rounded-2xl rounded-es-sm px-3 py-2 text-sm text-muted-foreground animate-pulse">
-                  ...
+                <div className="animate-pulse rounded-lg rounded-es-sm bg-white px-3 py-2 text-sm text-ink-muted shadow-button">
+                  …
                 </div>
               </div>
-            )}
+            ) : null}
             <div ref={endRef} />
           </div>
 
-          {/* Input */}
-          <div className="border-t p-2 flex gap-2">
-            <Input
+          <div className="flex items-center gap-2 border-t border-border/50 bg-background p-3">
+            <input
+              ref={inputRef}
+              type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') sendMessage();
+              }}
               placeholder={t('chatbot.placeholder')}
-              className="text-sm h-8"
-              onKeyDown={(e) => { if (e.key === 'Enter') sendMessage(); }}
+              className="h-10 flex-1 rounded-md bg-input-fill px-3 text-sm text-ink outline-none placeholder:text-ink-muted/70 focus-visible:ring-2 focus-visible:ring-primary/30"
             />
-            <Button size="icon" className="h-8 w-8" onClick={sendMessage} disabled={mutation.isPending}>
-              <Send size={14} />
-            </Button>
+            <button
+              type="button"
+              onClick={sendMessage}
+              disabled={mutation.isPending || !input.trim()}
+              aria-label={t('common.send')}
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-gradient-to-l from-[#bb563b] to-[#9b3f25] text-white shadow-button transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Send className="size-4 rtl:-scale-x-100" strokeWidth={1.75} />
+            </button>
           </div>
         </div>
-      )}
+      ) : null}
 
-      <Button
-        size="icon"
-        className="h-12 w-12 rounded-full shadow-lg"
+      <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
+        aria-label={t('chatbot.title')}
+        className="inline-flex size-14 items-center justify-center rounded-full bg-gradient-to-b from-[#9b3f25] to-[#bb563b] text-white shadow-[0_12px_32px_rgba(155,63,37,0.35)] transition hover:scale-[1.03] hover:shadow-[0_16px_40px_rgba(155,63,37,0.4)]"
       >
-        {open ? <X size={20} /> : <MessageCircle size={20} />}
-      </Button>
+        {open ? (
+          <X className="size-5" strokeWidth={1.75} />
+        ) : (
+          <Sparkles className="size-5" strokeWidth={1.75} />
+        )}
+      </button>
     </div>
   );
 }

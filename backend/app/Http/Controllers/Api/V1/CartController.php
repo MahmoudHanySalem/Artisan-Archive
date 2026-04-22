@@ -15,7 +15,7 @@ class CartController extends ApiController
     public function show(Request $request): JsonResponse
     {
         $cart = $this->getOrCreateCart($request);
-        $cart->load(['items.product.images']);
+        $cart->load(['items.product.images', 'items.product.artist', 'items.product.category']);
 
         return $this->success($this->cartResource($cart));
     }
@@ -53,7 +53,7 @@ class CartController extends ApiController
             ]);
         }
 
-        $cart->load(['items.product.images']);
+        $cart->load(['items.product.images', 'items.product.artist', 'items.product.category']);
         return $this->success($this->cartResource($cart), 'Item added to cart.');
     }
 
@@ -69,7 +69,7 @@ class CartController extends ApiController
 
         $item->update(['quantity' => $data['quantity']]);
 
-        $cart = Cart::where('buyer_id', $request->user()->id)->with(['items.product.images'])->first();
+        $cart = Cart::where('buyer_id', $request->user()->id)->with(['items.product.images', 'items.product.artist', 'items.product.category'])->first();
         return $this->success($this->cartResource($cart));
     }
 
@@ -77,7 +77,7 @@ class CartController extends ApiController
     {
         $this->authorizeCartItem($request, $item);
         $item->delete();
-        $cart = Cart::where('buyer_id', $request->user()->id)->with(['items.product.images'])->first();
+        $cart = Cart::where('buyer_id', $request->user()->id)->with(['items.product.images', 'items.product.artist', 'items.product.category'])->first();
         return $this->success($this->cartResource($cart), 'Item removed.');
     }
 
@@ -117,6 +117,18 @@ class CartController extends ApiController
                 'status'         => $item->product->status,
                 'primary_image'  => $item->product->images->where('is_primary', true)->first()?->url
                     ?? $item->product->images->first()?->url,
+                'artist'         => $item->product->artist ? [
+                    'id'       => $item->product->artist->id,
+                    'name'     => $item->product->artist->name,
+                    'username' => $item->product->artist->username,
+                ] : null,
+                'category'       => $item->product->category ? [
+                    'id'   => $item->product->category->id,
+                    'slug' => $item->product->category->slug,
+                    'name' => is_string($raw = $item->product->category->getRawOriginal('name'))
+                        ? json_decode($raw, true)
+                        : $raw,
+                ] : null,
             ],
         ]);
 

@@ -80,6 +80,16 @@ export interface CartProduct {
   stock: number;
   status: ProductStatus;
   primary_image?: string;
+  artist?: {
+    id: number;
+    name: string;
+    username?: string;
+  };
+  category?: {
+    id: number;
+    slug: string;
+    name: LocalizedString | string;
+  };
 }
 
 export interface CartItem {
@@ -152,12 +162,15 @@ export interface ArtistService {
   tags?: string[];
   status: ServiceStatus;
   total_orders: number;
+  average_rating?: number;
+  total_reviews?: number;
   images?: ServiceImage[];
   category?: Category;
   artist?: User & {
     commission_status?: 'open' | 'closed';
     specialties?: string[];
     average_rating?: number;
+    total_reviews?: number;
   };
   created_at: string;
 }

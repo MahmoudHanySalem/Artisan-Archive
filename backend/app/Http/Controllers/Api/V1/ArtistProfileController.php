@@ -89,8 +89,9 @@ class ArtistProfileController extends ApiController
             return $this->forbidden('Only artists have a dashboard.');
         }
 
-        $user   = $request->user();
-        $wallet = Wallet::where('artist_id', $user->id)->first();
+        $user    = $request->user();
+        $wallet  = Wallet::where('artist_id', $user->id)->first();
+        $profile = $user->artistProfile;
 
         $totalOrders   = Order::whereHas('items', fn ($q) => $q->where('artist_id', $user->id))->count();
         $pendingOrders = Order::whereHas('items', fn ($q) => $q->where('artist_id', $user->id))
@@ -99,20 +100,47 @@ class ArtistProfileController extends ApiController
         $pendingCommissions = \App\Models\CommissionRequest::where('artist_id', $user->id)
             ->where('status', 'pending')->count();
 
+        $lastPayoutAt = null;
+        if ($wallet) {
+            $lastPayout = \App\Models\WithdrawalRequest::where('wallet_id', $wallet->id)
+                ->where('status', 'approved')
+                ->orderByDesc('processed_at')
+                ->first();
+            $lastPayoutAt = $lastPayout?->processed_at?->toISOString()
+                ?? $lastPayout?->created_at?->toISOString();
+        }
+
+        $totalProducts = $user->products()->count();
+        $emailVerified = $user->email_verified_at !== null;
+        $bankLinked    = ! empty($profile?->bank_name) && ! empty($profile?->account_number);
+        $portfolioReady = $totalProducts > 0
+            && ! empty($profile?->craft_description)
+            && mb_strlen((string) $profile?->craft_description) >= 40;
+
+        $healthChecks = [$emailVerified, $bankLinked, $portfolioReady];
+        $completion = (int) round((count(array_filter($healthChecks)) / count($healthChecks)) * 100);
+
         return $this->success([
             'wallet' => [
                 'available_balance' => $wallet?->available_balance ?? 0,
                 'pending_balance'   => $wallet?->pending_balance ?? 0,
                 'total_earned'      => $wallet?->total_earned ?? 0,
+                'last_payout_at'    => $lastPayoutAt,
             ],
             'stats' => [
                 'total_orders'         => $totalOrders,
                 'pending_orders'       => $pendingOrders,
                 'pending_commissions'  => $pendingCommissions,
-                'total_products'       => $user->products()->count(),
+                'total_products'       => $totalProducts,
                 'total_services'       => $user->services()->count(),
-                'average_rating'       => $user->artistProfile?->average_rating ?? 0,
-                'total_reviews'        => $user->artistProfile?->total_reviews ?? 0,
+                'average_rating'       => $profile?->average_rating ?? 0,
+                'total_reviews'        => $profile?->total_reviews ?? 0,
+            ],
+            'profile_health' => [
+                'email_verified'  => $emailVerified,
+                'bank_linked'     => $bankLinked,
+                'portfolio_ready' => $portfolioReady,
+                'completion'      => $completion,
             ],
         ]);
     }

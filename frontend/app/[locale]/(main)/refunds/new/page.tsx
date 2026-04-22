@@ -5,24 +5,30 @@ import { useTranslations, useLocale } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
+import { ArrowLeft } from 'lucide-react';
+
+import { Link } from '@/i18n/navigation';
 import api from '@/lib/axios';
+import Container from '@/components/shared/Container';
+import PageHeader from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent } from '@/components/ui/card';
-import type { ApiResponse } from '@/types/api';
+import type { ApiResponse, ApiError } from '@/types/api';
 import type { RefundRequest } from '@/types/models';
-import type { ApiError } from '@/types/api';
 
 interface FormData {
-  order_id?: number;
-  commission_id?: number;
   reason_category: string;
   description: string;
 }
 
-const REASONS = ['item_not_as_described', 'not_delivered', 'quality_issue', 'wrong_item', 'other'] as const;
+const REASONS = [
+  'item_not_as_described',
+  'not_delivered',
+  'quality_issue',
+  'wrong_item',
+  'other',
+] as const;
 
 export default function NewRefundPage() {
   const t = useTranslations();
@@ -32,13 +38,12 @@ export default function NewRefundPage() {
   const orderId = searchParams.get('order');
   const commissionId = searchParams.get('commission');
 
-  const { register, handleSubmit, setValue, formState: { errors } } = useForm<FormData>({
-    defaultValues: {
-      order_id: orderId ? Number(orderId) : undefined,
-      commission_id: commissionId ? Number(commissionId) : undefined,
-      reason_category: '',
-      description: '',
-    },
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<FormData>({
+    defaultValues: { reason_category: '', description: '' },
   });
 
   const mutation = useMutation({
@@ -55,54 +60,99 @@ export default function NewRefundPage() {
       toast.success(t('refunds.submitted'));
       router.push(`/${locale}/refunds`);
     },
-    onError: (e: ApiError) => toast.error(e.response?.data?.message ?? t('errors.serverError')),
+    onError: (e: ApiError) =>
+      toast.error(e.response?.data?.message ?? t('errors.serverError')),
   });
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="text-2xl font-bold mb-6">{t('refunds.title')}</h1>
+    <Container size="narrow">
+      <div className="flex flex-col gap-8 py-10">
+        <Link
+          href="/refunds"
+          className="inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-primary"
+        >
+          <ArrowLeft className="size-4 rtl:rotate-180" />
+          {t('refunds.listTitle')}
+        </Link>
 
-      <form onSubmit={handleSubmit((v) => mutation.mutate(v))}>
-        <Card>
-          <CardContent className="space-y-4 pt-6">
-            {orderId && (
-              <div className="space-y-1">
-                <Label>{t('refunds.orderLabel')}</Label>
-                <p className="text-sm bg-muted p-2 rounded"># {orderId}</p>
-              </div>
-            )}
-            {commissionId && (
-              <div className="space-y-1">
-                <Label>{t('refunds.commissionLabel')}</Label>
-                <p className="text-sm bg-muted p-2 rounded"># {commissionId}</p>
-              </div>
-            )}
+        <PageHeader
+          eyebrow={t('nav.account')}
+          title={t('refunds.title')}
+        />
 
-            <div className="space-y-1">
-              <Label>{t('refunds.reason')} *</Label>
-              <Select onValueChange={(v: string) => setValue('reason_category', v)}>
-                <SelectTrigger><SelectValue placeholder={t('refunds.selectReason')} /></SelectTrigger>
-                <SelectContent>
-                  {REASONS.map((r) => (
-                    <SelectItem key={r} value={r}>{t(`refunds.${r}`)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.reason_category && <p className="text-sm text-destructive">{t('common.required')}</p>}
+        <form
+          onSubmit={handleSubmit((v) => mutation.mutate(v))}
+          className="flex flex-col gap-5 rounded-lg border border-border/60 bg-card p-6 shadow-card sm:p-8"
+        >
+          {orderId ? (
+            <div className="flex flex-col gap-1.5">
+              <Label variant="caps">{t('refunds.orderLabel')}</Label>
+              <p className="rounded-sm bg-input-fill px-4 py-3 text-sm font-medium text-ink">
+                #{orderId}
+              </p>
             </div>
-
-            <div className="space-y-1">
-              <Label>{t('refunds.description')} *</Label>
-              <Textarea {...register('description', { required: true, minLength: 10 })} rows={5} />
-              {errors.description && <p className="text-sm text-destructive">{t('refunds.requiredMin')}</p>}
+          ) : null}
+          {commissionId ? (
+            <div className="flex flex-col gap-1.5">
+              <Label variant="caps">{t('refunds.commissionLabel')}</Label>
+              <p className="rounded-sm bg-input-fill px-4 py-3 text-sm font-medium text-ink">
+                #{commissionId}
+              </p>
             </div>
+          ) : null}
 
-            <Button type="submit" className="w-full" disabled={mutation.isPending}>
-              {mutation.isPending ? t('common.loading') : t('refunds.submit')}
-            </Button>
-          </CardContent>
-        </Card>
-      </form>
-    </div>
+          <div className="flex flex-col gap-2">
+            <Label variant="caps">{t('refunds.reason')} *</Label>
+            <select
+              {...register('reason_category', { required: true })}
+              className="h-12 w-full rounded-sm border border-transparent bg-input-fill px-4 text-sm text-ink outline-none transition-colors focus-visible:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/40"
+              defaultValue=""
+            >
+              <option value="" disabled>
+                {t('refunds.selectReason')}
+              </option>
+              {REASONS.map((r) => (
+                <option key={r} value={r}>
+                  {t(`refunds.${r}`)}
+                </option>
+              ))}
+            </select>
+            {errors.reason_category ? (
+              <p className="text-xs text-destructive">
+                {t('common.required')}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label variant="caps">{t('refunds.description')} *</Label>
+            <Textarea
+              {...register('description', {
+                required: true,
+                minLength: 10,
+              })}
+              rows={6}
+              className="rounded-sm border-transparent bg-input-fill px-4 py-3 text-sm text-ink placeholder:text-[#6b7280] focus-visible:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/40"
+            />
+            {errors.description ? (
+              <p className="text-xs text-destructive">
+                {t('refunds.requiredMin')}
+              </p>
+            ) : null}
+          </div>
+
+          <Button
+            type="submit"
+            size="lg"
+            disabled={mutation.isPending}
+            className="mt-2 w-full sm:w-auto sm:self-end"
+          >
+            {mutation.isPending
+              ? t('common.loading')
+              : t('refunds.submit')}
+          </Button>
+        </form>
+      </div>
+    </Container>
   );
 }

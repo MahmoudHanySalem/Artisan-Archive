@@ -23,6 +23,10 @@ use App\Http\Controllers\Api\V1\UserProfileController;
 use App\Http\Controllers\Api\V1\ArtistServiceController;
 use App\Http\Controllers\Api\V1\ShippingController;
 use App\Http\Controllers\Api\V1\StubController;
+use App\Http\Controllers\Api\V1\FavoriteController;
+use App\Http\Controllers\Api\V1\BuyerProfileController;
+use App\Http\Controllers\Api\V1\AddressController;
+use App\Http\Controllers\Api\V1\PaymentMethodController;
 
 /*
 |--------------------------------------------------------------------------
@@ -49,6 +53,7 @@ Route::get('products', [ProductController::class, 'index']);
 Route::get('products/{product}', [ProductController::class, 'show']);
 Route::get('products/{product}/reviews', [ProductReviewController::class, 'index']);
 Route::get('artists/{username}', [ArtistProfileController::class, 'show']);
+Route::get('buyers/{username}', [BuyerProfileController::class, 'show']);
 Route::get('services', [ArtistServiceController::class, 'index']);
 Route::get('services/{service}', [ArtistServiceController::class, 'show']);
 Route::get('shipping/rates', [ShippingController::class, 'rates']);
@@ -90,6 +95,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('orders/{order}/status', [OrderController::class, 'updateStatus']);
     Route::post('orders/{order}/confirm-delivery', [OrderController::class, 'confirmDelivery']);
     Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
+    Route::get('orders/{order}/invoice', [OrderController::class, 'invoice']);
 
     // Commissions
     Route::get('commissions', [CommissionController::class, 'index']);
@@ -109,6 +115,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Wallet (artist)
     Route::get('wallet', [WalletController::class, 'show']);
+    Route::get('wallet/overview', [WalletController::class, 'overview']);
     Route::get('wallet/transactions', [WalletController::class, 'transactions']);
     Route::post('wallet/withdraw', [WalletController::class, 'requestWithdrawal']);
 
@@ -130,14 +137,35 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('notifications/{notification}/read', [NotificationController::class, 'markRead']);
     Route::put('notifications/read-all', [NotificationController::class, 'markAllRead']);
 
+    // Favorites
+    Route::get('favorites', [FavoriteController::class, 'index']);
+    Route::get('favorites/ids', [FavoriteController::class, 'ids']);
+    Route::post('favorites/{type}/{id}', [FavoriteController::class, 'toggle']);
+    Route::delete('favorites/{type}/{id}', [FavoriteController::class, 'toggle']);
+
+    // Saved addresses
+    Route::get('addresses', [AddressController::class, 'index']);
+    Route::post('addresses', [AddressController::class, 'store']);
+    Route::put('addresses/{address}', [AddressController::class, 'update']);
+    Route::delete('addresses/{address}', [AddressController::class, 'destroy']);
+    Route::post('addresses/{address}/default', [AddressController::class, 'setDefault']);
+
+    // Saved payment methods
+    Route::get('payment-methods', [PaymentMethodController::class, 'index']);
+    Route::post('payment-methods', [PaymentMethodController::class, 'store']);
+    Route::delete('payment-methods/{paymentMethod}', [PaymentMethodController::class, 'destroy']);
+    Route::post('payment-methods/{paymentMethod}/default', [PaymentMethodController::class, 'setDefault']);
+
     // Artist profile (self)
     Route::get('artist/profile', [ArtistProfileController::class, 'showOwn']);
     Route::put('artist/profile', [ArtistProfileController::class, 'update']);
     Route::get('artist/dashboard', [ArtistProfileController::class, 'dashboard']);
     Route::get('artist/products', [ProductController::class, 'artistProducts']);
+    Route::get('artist/products/stats', [ProductController::class, 'artistProductsStats']);
 
     // Services (artist-owned)
     Route::get('artist/services', [ArtistServiceController::class, 'artistServices']);
+    Route::get('artist/services/stats', [ArtistServiceController::class, 'artistServicesStats']);
     Route::post('services', [ArtistServiceController::class, 'store']);
     Route::put('services/{service}', [ArtistServiceController::class, 'update']);
     Route::delete('services/{service}', [ArtistServiceController::class, 'destroy']);

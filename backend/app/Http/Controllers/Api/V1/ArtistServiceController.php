@@ -6,6 +6,7 @@ use App\Helpers\ImageHelper;
 use App\Http\Requests\Service\StoreServiceRequest;
 use App\Http\Requests\Service\UpdateServiceRequest;
 use App\Models\ArtistService;
+use App\Models\CommissionRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -13,7 +14,7 @@ class ArtistServiceController extends ApiController
 {
     public function index(Request $request): JsonResponse
     {
-        $query = ArtistService::with(['artist', 'category'])
+        $query = ArtistService::with(['artist.artistProfile', 'category'])
             ->where('status', 'active');
 
         if ($request->filled('category_id')) {
@@ -154,6 +155,29 @@ class ArtistServiceController extends ApiController
         return $this->success($services);
     }
 
+    public function artistServicesStats(Request $request): JsonResponse
+    {
+        if (! $request->user()->isArtist()) {
+            return $this->forbidden('Only artists can manage services.');
+        }
+
+        $artistId = $request->user()->id;
+
+        $total  = ArtistService::where('artist_id', $artistId)->count();
+        $active = ArtistService::where('artist_id', $artistId)->where('status', 'active')->count();
+
+        // Upcoming bookings: accepted commissions not yet delivered
+        $bookedUpcoming = CommissionRequest::where('artist_id', $artistId)
+            ->whereIn('status', ['accepted', 'negotiating', 'pending'])
+            ->count();
+
+        return $this->success([
+            'total'           => $total,
+            'active'          => $active,
+            'booked_upcoming' => $bookedUpcoming,
+        ]);
+    }
+
     // ── Resource & Authorization ──────────────────────────────────────────────
 
     public static function serviceResource(ArtistService $service, bool $full = false): array
@@ -188,10 +212,17 @@ class ArtistServiceController extends ApiController
                 : null,
             'artist'         => $service->relationLoaded('artist') && $service->artist
                 ? [
-                    'id'       => $service->artist->id,
-                    'name'     => $service->artist->name,
-                    'username' => $service->artist->username,
-                    'avatar'   => $service->artist->avatar ? ImageHelper::url($service->artist->avatar) : null,
+                    'id'             => $service->artist->id,
+                    'name'           => $service->artist->name,
+                    'username'       => $service->artist->username,
+                    'avatar'         => $service->artist->avatar ? ImageHelper::url($service->artist->avatar) : null,
+                    'governorate'    => $service->artist->governorate,
+                    'average_rating' => $service->artist->artistProfile
+                        ? (float) $service->artist->artistProfile->average_rating
+                        : 0,
+                    'total_reviews'  => $service->artist->artistProfile
+                        ? (int) $service->artist->artistProfile->total_reviews
+                        : 0,
                 ]
                 : null,
         ];
@@ -200,7 +231,6 @@ class ArtistServiceController extends ApiController
             $profile = $service->artist->artistProfile;
             $data['artist']['commission_status'] = $profile->commission_status;
             $data['artist']['specialties']       = $profile->specialties;
-            $data['artist']['average_rating']    = $profile->average_rating;
         }
 
         return $data;

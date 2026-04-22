@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Mail, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { Mail, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+
 import api from '@/lib/axios';
 import { useAuthStore } from '@/stores/authStore';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { AuthCard, AuthHeading } from '@/components/shared/AuthLayout';
 import type { ApiError } from '@/types/api';
 
 type State = 'pending' | 'verifying' | 'success' | 'error';
@@ -21,18 +21,19 @@ export default function VerifyEmailPage() {
   const searchParams = useSearchParams();
   const { token } = useAuthStore();
 
-  const id      = searchParams.get('id');
-  const hash    = searchParams.get('hash');
+  const id = searchParams.get('id');
+  const hash = searchParams.get('hash');
   const expires = searchParams.get('expires');
 
-  const [state, setState] = useState<State>(id && hash && expires ? 'verifying' : 'pending');
+  const [state, setState] = useState<State>(
+    id && hash && expires ? 'verifying' : 'pending'
+  );
   const [resending, setResending] = useState(false);
 
-  // Auto-verify when link params are present
   useEffect(() => {
     if (!id || !hash || !expires) return;
-
-    api.post('/auth/email/verify', { id, hash, expires })
+    api
+      .post('/auth/email/verify', { id, hash, expires })
       .then(() => {
         setState('success');
         toast.success(t('auth.verifySuccess'));
@@ -41,7 +42,7 @@ export default function VerifyEmailPage() {
         setState('error');
         toast.error(e.response?.data?.message ?? t('auth.verifyInvalid'));
       });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const resend = async () => {
@@ -54,74 +55,84 @@ export default function VerifyEmailPage() {
       await api.post('/auth/email/resend');
       toast.success(t('auth.emailResent'));
     } catch (e) {
-      toast.error((e as ApiError).response?.data?.message ?? t('errors.serverError'));
+      toast.error(
+        (e as ApiError).response?.data?.message ?? t('errors.serverError')
+      );
     } finally {
       setResending(false);
     }
   };
 
+  let icon: React.ReactNode = (
+    <Mail className="size-8 text-primary" strokeWidth={1.75} />
+  );
+  let iconBg = 'bg-[#fbf2ee] text-primary';
+  let title = t('auth.verifyEmail');
+  let description: string | undefined = t('auth.verifyEmailDesc');
+
   if (state === 'verifying') {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-4 py-10">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-muted-foreground">{t('common.loading')}</p>
-        </CardContent>
-      </Card>
-    );
+    icon = <Loader2 className="size-8 animate-spin text-primary" strokeWidth={1.75} />;
+    title = t('common.loading');
+    description = undefined;
+  } else if (state === 'success') {
+    icon = <CheckCircle2 className="size-8 text-success" strokeWidth={1.75} />;
+    iconBg = 'bg-success/12 text-success';
+    title = t('auth.verifySuccess');
+    description = undefined;
+  } else if (state === 'error') {
+    icon = <XCircle className="size-8 text-destructive" strokeWidth={1.75} />;
+    iconBg = 'bg-destructive/10 text-destructive';
+    title = t('auth.verifyExpired');
+    description = undefined;
   }
 
-  if (state === 'success') {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-4 py-10">
-          <CheckCircle className="h-12 w-12 text-green-500" />
-          <p className="text-lg font-semibold">{t('auth.verifySuccess')}</p>
-          <Button onClick={() => router.push(`/${locale}/login`)}>
-            {t('auth.login')}
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (state === 'error') {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-4 py-10">
-          <XCircle className="h-12 w-12 text-destructive" />
-          <p className="text-lg font-semibold">{t('auth.verifyExpired')}</p>
-          {token && (
-            <Button onClick={resend} disabled={resending}>
-              {resending ? t('common.loading') : t('auth.resendEmail')}
-            </Button>
-          )}
-          <Button variant="outline" onClick={() => router.push(`/${locale}/login`)}>
-            {t('auth.login')}
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  // Default: pending state — show after registration
   return (
-    <Card>
-      <CardHeader className="items-center text-center">
-        <Mail className="h-12 w-12 text-primary mb-2" />
-        <CardTitle>{t('auth.verifyEmail')}</CardTitle>
-        <CardDescription>{t('auth.verifyEmailDesc')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col items-center gap-3">
-        {token && (
-          <Button onClick={resend} disabled={resending} className="w-full max-w-xs">
-            {resending ? t('common.loading') : t('auth.resendEmail')}
+    <AuthCard>
+      <div className="flex flex-col items-center gap-4 text-center">
+        <div
+          className={`inline-flex size-16 items-center justify-center rounded-full ${iconBg}`}
+        >
+          {icon}
+        </div>
+        <AuthHeading title={title} subtitle={description} />
+      </div>
+
+      <div className="flex flex-col gap-3">
+        {state === 'success' ? (
+          <Button
+            variant="default"
+            size="lg"
+            className="w-full"
+            onClick={() => router.push(`/${locale}/login`)}
+          >
+            {t('auth.login')}
           </Button>
-        )}
-        <Button variant="outline" className="w-full max-w-xs" onClick={() => router.push(`/${locale}/login`)}>
-          {t('auth.login')}
-        </Button>
-      </CardContent>
-    </Card>
+        ) : null}
+
+        {state === 'error' || state === 'pending' ? (
+          <>
+            {token ? (
+              <Button
+                variant="default"
+                size="lg"
+                className="w-full"
+                onClick={resend}
+                disabled={resending}
+              >
+                {resending ? t('common.loading') : t('auth.resendEmail')}
+              </Button>
+            ) : null}
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full"
+              onClick={() => router.push(`/${locale}/login`)}
+            >
+              {t('auth.login')}
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </AuthCard>
   );
 }

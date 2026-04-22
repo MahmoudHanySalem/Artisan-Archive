@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Geist } from 'next/font/google';
+import { Manrope, Be_Vietnam_Pro, Tajawal } from 'next/font/google';
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -7,10 +7,29 @@ import { routing } from '@/i18n/routing';
 import Providers from '@/components/providers';
 import '../globals.css';
 
-const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+
+const manrope = Manrope({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-display',
+  display: 'swap',
+});
+
+const tajawal = Tajawal({
+  subsets: ['arabic'],
+  weight: ['400', '500', '700', '800'],
+  variable: '--font-arabic',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
-  title: 'Handmade Hub — متجر المنتجات اليدوية',
+  title: 'HandmadeHub — The Artisanal Archive',
   description: 'منصة للمنتجات اليدوية المصرية — تسوق، كلّف، تواصل مع الحرفيين',
 };
 
@@ -29,7 +48,11 @@ export default async function LocaleLayout({
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
 
   return (
-    <html lang={locale} dir={dir} className={geist.variable}>
+    <html
+      lang={locale}
+      dir={dir}
+      className={`${beVietnamPro.variable} ${manrope.variable} ${tajawal.variable}`}
+    >
       <body className="min-h-screen flex flex-col bg-background text-foreground antialiased">
         <NextIntlClientProvider messages={messages}>
           <Providers>{children}</Providers>
