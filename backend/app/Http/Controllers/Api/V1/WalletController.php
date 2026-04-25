@@ -107,7 +107,7 @@ class WalletController extends ApiController
 
         // Best selling category
         $bestCategory = null;
-        $bestCategoryQuery = OrderItem::where('artist_id', $user->id)
+        $bestCategoryQuery = OrderItem::where('order_items.artist_id', $user->id)
             ->join('products', 'order_items.product_id', '=', 'products.id')
             ->join('categories', 'products.category_id', '=', 'categories.id')
             ->selectRaw('categories.id, categories.name, SUM(order_items.quantity) as units')
@@ -126,7 +126,7 @@ class WalletController extends ApiController
         }
 
         // New customers this week (unique buyers with orders for this artist in last 7 days)
-        $newCustomersWeek = OrderItem::where('artist_id', $user->id)
+        $newCustomersWeek = OrderItem::where('order_items.artist_id', $user->id)
             ->where('order_items.created_at', '>=', now()->subDays(7))
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->distinct('orders.buyer_id')

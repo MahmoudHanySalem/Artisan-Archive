@@ -6,12 +6,15 @@ import { useTranslations } from 'next-intl';
 import { useMutation } from '@tanstack/react-query';
 
 import api from '@/lib/axios';
+import { usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import type { ApiResponse } from '@/types/api';
 import type { ChatMessage } from '@/types/models';
 
 export default function ChatbotWidget() {
   const t = useTranslations();
+  const pathname = usePathname();
+  const onChatPage = pathname.startsWith('/chat');
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     { role: 'model', text: t('chatbot.greeting') },
@@ -52,7 +55,12 @@ export default function ChatbotWidget() {
   };
 
   return (
-    <div className="fixed bottom-6 inset-e-6 z-40 flex flex-col items-end gap-3">
+    <div
+      className={cn(
+        'fixed inset-e-6 z-40 flex flex-col items-end gap-3',
+        onChatPage ? 'bottom-24' : 'bottom-6',
+      )}
+    >
       {open ? (
         <div
           className="flex w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border/60 bg-background shadow-[0_20px_60px_rgba(30,27,25,0.18)]"

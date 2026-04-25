@@ -266,7 +266,7 @@ export default function BuyerProfilePage({
         </section>
 
         {/* ── Tabs ──────────────────────────────────────────────────── */}
-        <div role="tablist" className="flex items-center gap-8 border-b border-[rgba(221,192,185,0.35)] overflow-x-auto">
+        <div role="tablist" className="flex items-center gap-8 border-b border-[rgba(221,192,185,0.35)]">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.key;
             return (
