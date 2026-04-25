@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
-import { MessageCircle, Palette, Paperclip, Send } from 'lucide-react';
+import { FileText, MessageCircle, Palette, Paperclip, Send, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 import api from '@/lib/axios';
@@ -17,7 +17,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import EmptyState from '@/components/shared/EmptyState';
 import { cn } from '@/lib/utils';
 import type { ApiResponse, ApiError } from '@/types/api';
-import type { Conversation, Message } from '@/types/models';
+import type { Conversation, Message, User } from '@/types/models';
 
 interface ChatAttachment {
   id: number;
@@ -34,9 +34,53 @@ export default function ChatPage() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const [activeId, setActiveId] = useState<number | null>(null);
+  const [peer, setPeer] = useState<User | null>(null);
   const [text, setText] = useState('');
+  const [pendingFiles, setPendingFiles] = useState<
+    { file: File; previewUrl: string | null; key: string }[]
+  >([]);
   const fileRef = useRef<HTMLInputElement>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const pendingFilesRef = useRef(pendingFiles);
+  useEffect(() => {
+    pendingFilesRef.current = pendingFiles;
+  }, [pendingFiles]);
+
+  useEffect(() => {
+    return () => {
+      pendingFilesRef.current.forEach((p) => {
+        if (p.previewUrl) URL.revokeObjectURL(p.previewUrl);
+      });
+    };
+  }, []);
+
+  const addFiles = (list: FileList) => {
+    const additions = Array.from(list).map((file) => ({
+      file,
+      previewUrl: file.type.startsWith('image/')
+        ? URL.createObjectURL(file)
+        : null,
+      key: `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`,
+    }));
+    setPendingFiles((prev) => [...prev, ...additions]);
+  };
+
+  const removePendingFile = (key: string) => {
+    setPendingFiles((prev) => {
+      const target = prev.find((p) => p.key === key);
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((p) => p.key !== key);
+    });
+  };
+
+  const clearPendingFiles = () => {
+    setPendingFiles((prev) => {
+      prev.forEach((p) => {
+        if (p.previewUrl) URL.revokeObjectURL(p.previewUrl);
+      });
+      return [];
+    });
+  };
 
   const { data: conversations } = useQuery({
     queryKey: ['conversations'],
@@ -59,16 +103,25 @@ export default function ChatPage() {
     enabled: !!activeId,
   });
 
+  // Open-or-create a direct chat when arriving via ?with=<username>
   useEffect(() => {
-    const artistId = searchParams.get('artist');
-    if (!artistId || !user) return;
+    const withUsername = searchParams.get('with');
+    if (!withUsername || !user) return;
     api
       .post<ApiResponse<Conversation>>('/conversations', {
-        artist_id: Number(artistId),
+        with_username: withUsername,
       })
-      .then(({ data }) => setActiveId(data.data.id))
-      .catch(() => {});
-  }, [searchParams, user]);
+      .then(({ data }) => {
+        setActiveId(data.data.id);
+        const other =
+          data.data.buyer_id === user.id ? data.data.artist : data.data.buyer;
+        if (other) setPeer(other as User);
+        queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      })
+      .catch((e: ApiError) => {
+        toast.error(e.response?.data?.message ?? t('errors.serverError'));
+      });
+  }, [searchParams, user, queryClient, t]);
 
   useEffect(() => {
     if (!activeId) return;
@@ -81,18 +134,17 @@ export default function ChatPage() {
   }, [activeId, queryClient]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    const el = messagesContainerRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [messages, activeId]);
 
   const sendMutation = useMutation({
     mutationFn: async () => {
-      const files = fileRef.current?.files;
-      if (files && files.length > 0) {
+      if (pendingFiles.length > 0) {
         const formData = new FormData();
         if (text) formData.append('body', text);
-        Array.from(files).forEach((f) =>
-          formData.append('attachments[]', f)
-        );
+        pendingFiles.forEach((p) => formData.append('attachments[]', p.file));
         return api.post(
           `/conversations/${activeId}/messages`,
           formData,
@@ -103,6 +155,7 @@ export default function ChatPage() {
     },
     onSuccess: () => {
       setText('');
+      clearPendingFiles();
       if (fileRef.current) fileRef.current.value = '';
       queryClient.invalidateQueries({ queryKey: ['messages', activeId] });
       queryClient.invalidateQueries({ queryKey: ['conversations'] });
@@ -111,12 +164,28 @@ export default function ChatPage() {
       toast.error(e.response?.data?.message ?? t('errors.serverError')),
   });
 
-  const activeConv = conversations?.find((c) => c.id === activeId);
-  const other = activeConv
-    ? user?.id === activeConv.buyer_id
-      ? activeConv.artist
-      : activeConv.buyer
-    : null;
+  const canSend =
+    !sendMutation.isPending && (text.trim().length > 0 || pendingFiles.length > 0);
+
+  const handleSend = () => {
+    if (!canSend) return;
+    sendMutation.mutate();
+  };
+
+  const activeConv = useMemo(
+    () => conversations?.find((c) => c.id === activeId) ?? null,
+    [conversations, activeId],
+  );
+
+  // Prefer the freshly-returned peer (from ?with=) if present, otherwise derive
+  // from the active conversation in the sidebar list.
+  const other: User | null =
+    peer ??
+    (activeConv
+      ? ((user?.id === activeConv.buyer_id
+          ? activeConv.artist
+          : activeConv.buyer) as User | undefined) ?? null
+      : null);
 
   const timeFmt = new Intl.DateTimeFormat(
     locale === 'ar' ? 'ar-EG' : 'en-US',
@@ -124,7 +193,7 @@ export default function ChatPage() {
   );
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-80px)] w-full max-w-7xl overflow-hidden border-y border-border/60 sm:rounded-lg sm:border">
+    <div className="mx-auto flex h-[calc(100vh-80px)] w-full overflow-hidden border-y border-border/60 sm:rounded-lg sm:border">
       <aside className="flex w-full max-w-[320px] shrink-0 flex-col overflow-hidden border-e border-border/60 bg-card">
         <div className="border-b border-border/60 px-5 py-4">
           <h1 className="heading-display text-lg text-ink">
@@ -141,13 +210,16 @@ export default function ChatPage() {
             </div>
           ) : (
             (conversations ?? []).map((conv) => {
-              const peer =
+              const peerForRow =
                 user?.id === conv.buyer_id ? conv.artist : conv.buyer;
               const isActive = activeId === conv.id;
               return (
                 <button
                   key={conv.id}
-                  onClick={() => setActiveId(conv.id)}
+                  onClick={() => {
+                    setActiveId(conv.id);
+                    setPeer((peerForRow as User | undefined) ?? null);
+                  }}
                   className={cn(
                     'flex w-full items-center gap-3 border-b border-border/60 px-5 py-4 text-start transition-colors',
                     isActive
@@ -157,7 +229,7 @@ export default function ChatPage() {
                 >
                   <Avatar className="size-11 shrink-0">
                     <AvatarFallback className="bg-[#fbf2ee] text-primary">
-                      {peer?.name?.[0]?.toUpperCase() ?? '?'}
+                      {peerForRow?.name?.[0]?.toUpperCase() ?? '?'}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex min-w-0 flex-1 flex-col">
@@ -169,7 +241,7 @@ export default function ChatPage() {
                           : 'font-semibold text-ink'
                       )}
                     >
-                      {peer?.name}
+                      {peerForRow?.name}
                     </p>
                     <p className="truncate text-xs text-ink-muted">
                       {conv.last_message?.body ?? '—'}
@@ -215,7 +287,10 @@ export default function ChatPage() {
               ) : null}
             </header>
 
-            <div className="flex-1 overflow-y-auto px-5 py-6">
+            <div
+              ref={messagesContainerRef}
+              className="flex-1 overflow-y-auto px-5 py-6"
+            >
               <ul className="flex flex-col gap-3">
                 {(messages ?? []).map((msg) => {
                   const isMe = msg.sender_id === user?.id;
@@ -287,46 +362,87 @@ export default function ChatPage() {
                     </li>
                   );
                 })}
-                <div ref={messagesEndRef} />
               </ul>
             </div>
 
-            <div className="flex items-center gap-2 border-t border-border/60 bg-card p-3">
-              <input
-                ref={fileRef}
-                type="file"
-                className="sr-only"
-                id="chat-attach"
-              />
-              <label
-                htmlFor="chat-attach"
-                className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-border/70 bg-background text-ink-muted transition-colors hover:bg-muted hover:text-ink"
-                aria-label={t('chat.attachFile')}
-              >
-                <Paperclip className="size-4" />
-              </label>
-              <Input
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={t('chat.typeMessage')}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    if (text.trim()) sendMutation.mutate();
-                  }
-                }}
-                className="flex-1"
-              />
-              <Button
-                size="icon"
-                onClick={() => {
-                  if (text.trim()) sendMutation.mutate();
-                }}
-                disabled={sendMutation.isPending}
-                aria-label={t('chat.send')}
-              >
-                <Send className="size-4 rtl:-scale-x-100" />
-              </Button>
+            <div className="flex flex-col gap-2 border-t border-border/60 bg-card p-3">
+              {pendingFiles.length > 0 ? (
+                <ul className="flex flex-wrap gap-2">
+                  {pendingFiles.map((p) => (
+                    <li
+                      key={p.key}
+                      className="relative flex items-center gap-2 rounded-md border border-border/70 bg-[#fbf2ee] py-1.5 ps-1.5 pe-7"
+                    >
+                      {p.previewUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={p.previewUrl}
+                          alt={p.file.name}
+                          className="size-9 shrink-0 rounded object-cover"
+                        />
+                      ) : (
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded bg-white text-primary">
+                          <FileText className="size-4" strokeWidth={1.75} />
+                        </span>
+                      )}
+                      <span className="max-w-[160px] truncate text-xs font-semibold text-ink">
+                        {p.file.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removePendingFile(p.key)}
+                        aria-label={t('common.remove')}
+                        className="absolute end-1 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full bg-white text-ink-muted shadow-button transition-colors hover:bg-primary hover:text-white"
+                      >
+                        <X className="size-3" strokeWidth={2} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              <div className="flex items-center gap-2">
+                <input
+                  ref={fileRef}
+                  type="file"
+                  multiple
+                  className="sr-only"
+                  id="chat-attach"
+                  onChange={(e) => {
+                    const files = e.target.files;
+                    if (!files || files.length === 0) return;
+                    addFiles(files);
+                    e.target.value = '';
+                  }}
+                />
+                <label
+                  htmlFor="chat-attach"
+                  className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-border/70 bg-background text-ink-muted transition-colors hover:bg-muted hover:text-ink"
+                  aria-label={t('chat.attachFile')}
+                >
+                  <Paperclip className="size-4" />
+                </label>
+                <Input
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={t('chat.typeMessage')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSend();
+                    }
+                  }}
+                  className="flex-1"
+                />
+                <Button
+                  size="icon"
+                  onClick={handleSend}
+                  disabled={!canSend}
+                  aria-label={t('chat.send')}
+                >
+                  <Send className="size-4 rtl:-scale-x-100" />
+                </Button>
+              </div>
             </div>
           </>
         ) : (

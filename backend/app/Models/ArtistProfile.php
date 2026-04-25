@@ -9,6 +9,7 @@ class ArtistProfile extends Model
 {
     protected $fillable = [
         'user_id',
+        'display_name',
         'specialties',
         'craft_description',
         'commission_status',

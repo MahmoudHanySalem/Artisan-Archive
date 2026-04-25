@@ -10,10 +10,12 @@ import {
   AlertTriangle,
   Check,
   ChevronDown,
+  CircleUser,
   CreditCard,
   Eye,
   EyeOff,
   MapPin,
+  Palette,
   Phone,
   Plus,
   ShieldCheck,
@@ -125,9 +127,11 @@ function SectionHeader({
 function AccentCard({
   children,
   className,
+  toneAccent = 'primary',
 }: {
   children: React.ReactNode;
   className?: string;
+  toneAccent?: 'primary' | 'teal';
 }) {
   return (
     <div
@@ -138,7 +142,10 @@ function AccentCard({
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-6 start-0 w-[3px] rounded-e-full bg-primary"
+        className={cn(
+          'pointer-events-none absolute inset-y-6 start-0 w-[3px] rounded-e-full',
+          toneAccent === 'teal' ? 'bg-[#30666f]' : 'bg-primary',
+        )}
       />
       {children}
     </div>
@@ -156,20 +163,70 @@ const inputClass =
 
 // ─── Personal Info ──────────────────────────────────────────────────────────
 
-interface ProfileForm {
+interface ArtistProfileData {
+  display_name?: string | null;
+  specialties?: string[] | null;
+  craft_description?: string | null;
+  commission_status: 'open' | 'closed';
+}
+
+interface ArtistProfileResponse extends User {
+  profile?: ArtistProfileData | null;
+}
+
+const BIO_MAX = 500;
+
+const GOVERNORATES = [
+  'Alexandria',
+  'Aswan',
+  'Asyut',
+  'Beheira',
+  'Beni Suef',
+  'Cairo',
+  'Dakahlia',
+  'Damietta',
+  'Fayoum',
+  'Gharbia',
+  'Giza',
+  'Ismailia',
+  'Kafr El Sheikh',
+  'Luxor',
+  'Matruh',
+  'Minya',
+  'Monufia',
+  'New Valley',
+  'North Sinai',
+  'Port Said',
+  'Qalyubia',
+  'Qena',
+  'Red Sea',
+  'Sharqia',
+  'Sohag',
+  'South Sinai',
+  'Suez',
+];
+
+interface PersonalForm {
   name: string;
+  display_name: string;
   phone: string;
+  governorate: string;
   bio: string;
+  primary_craft: string;
+  secondary: string;
+  commission_status: 'open' | 'closed';
 }
 
 function PersonalInfoSection() {
   const t = useTranslations();
   const queryClient = useQueryClient();
-  const { setUser } = useAuthStore();
+  const { user, setUser } = useAuthStore();
+  const isArtist = user?.role === 'artist';
   const avatarRef = useRef<HTMLInputElement>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
 
-  const { data: profile, isLoading } = useQuery({
+  const { data: basic, isLoading: loadingBasic } = useQuery({
     queryKey: ['profile'],
     queryFn: async () => {
       const { data } = await api.get<ApiResponse<User>>('/profile');
@@ -177,29 +234,79 @@ function PersonalInfoSection() {
     },
   });
 
-  const form = useForm<ProfileForm>({
-    defaultValues: { name: '', phone: '', bio: '' },
+  const { data: artistProfile, isLoading: loadingArtist } = useQuery({
+    enabled: isArtist,
+    queryKey: ['artist-profile-own'],
+    queryFn: async () => {
+      const { data } =
+        await api.get<ApiResponse<ArtistProfileResponse>>('/artist/profile');
+      return data.data;
+    },
+  });
+
+  const form = useForm<PersonalForm>({
+    defaultValues: {
+      name: '',
+      display_name: '',
+      phone: '',
+      governorate: '',
+      bio: '',
+      primary_craft: '',
+      secondary: '',
+      commission_status: 'open',
+    },
   });
 
   useEffect(() => {
-    if (profile) {
+    if (basic) {
       form.reset({
-        name: profile.name ?? '',
-        phone: profile.phone ?? '',
-        bio: profile.bio ?? '',
+        name: basic.name ?? '',
+        display_name:
+          (artistProfile?.profile?.display_name as string | null) ?? '',
+        phone: basic.phone ?? '',
+        governorate: basic.governorate ?? '',
+        bio: basic.bio ?? '',
+        primary_craft: artistProfile?.profile?.specialties?.[0] ?? '',
+        secondary: (artistProfile?.profile?.specialties ?? [])
+          .slice(1)
+          .join(', '),
+        commission_status:
+          artistProfile?.profile?.commission_status ?? 'open',
       });
     }
-  }, [profile, form]);
+  }, [basic, artistProfile, form]);
 
-  const updateProfile = useMutation({
-    mutationFn: async (values: ProfileForm) => {
-      const formData = new FormData();
-      formData.append('name', values.name);
-      if (values.phone) formData.append('phone', values.phone);
-      if (values.bio) formData.append('bio', values.bio);
+  const bio = form.watch('bio');
+  const commissionStatus = form.watch('commission_status');
+
+  const saveMutation = useMutation({
+    mutationFn: async (values: PersonalForm) => {
+      const fd = new FormData();
+      fd.append('name', values.name);
+      if (values.phone) fd.append('phone', values.phone);
+      fd.append('bio', values.bio ?? '');
+      fd.append('governorate', values.governorate ?? '');
       const file = avatarRef.current?.files?.[0];
-      if (file) formData.append('avatar', file);
-      const { data } = await api.post<ApiResponse<User>>('/profile', formData, {
+      if (file) fd.append('avatar', file);
+
+      if (isArtist) {
+        const specialties = [values.primary_craft, ...values.secondary
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)].filter(Boolean);
+        if (values.display_name) fd.append('display_name', values.display_name);
+        specialties.forEach((s, i) => fd.append(`specialties[${i}]`, s));
+        fd.append('commission_status', values.commission_status);
+        fd.append('_method', 'PUT');
+        const { data } = await api.post<ApiResponse<ArtistProfileResponse>>(
+          '/artist/profile',
+          fd,
+          { headers: { 'Content-Type': 'multipart/form-data' } },
+        );
+        return data.data;
+      }
+
+      const { data } = await api.post<ApiResponse<User>>('/profile', fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       return data.data;
@@ -207,8 +314,10 @@ function PersonalInfoSection() {
     onSuccess: (u) => {
       setUser(u);
       queryClient.invalidateQueries({ queryKey: ['profile'] });
-      toast.success(t('profile.profileUpdated'));
+      queryClient.invalidateQueries({ queryKey: ['artist-profile-own'] });
       setAvatarPreview(null);
+      setLastSaved(new Date());
+      toast.success(t('artistSettings.saved'));
     },
     onError: (e: ApiError) =>
       toast.error(e.response?.data?.message ?? t('errors.serverError')),
@@ -219,111 +328,365 @@ function PersonalInfoSection() {
     if (f) setAvatarPreview(URL.createObjectURL(f));
   };
 
-  const initial =
-    (profile?.name?.[0] ?? '?').toString().toUpperCase();
+  const avatarSrc = avatarPreview ?? basic?.avatar ?? null;
+  const isLoading = loadingBasic || (isArtist && loadingArtist);
 
   return (
     <section className="flex flex-col gap-8">
-      <SectionHeader
-        title={t('profile.personalTitle')}
-        subtitle={t('profile.personalSubtitle')}
-      />
+      <header className="flex flex-col gap-2">
+        <h1 className="font-(family-name:--font-display) text-[38px] font-extrabold leading-[1.05] tracking-[-0.01em] text-ink">
+          {t('artistSettings.sectionTitle')}
+        </h1>
+        <p className="max-w-2xl text-[14px] leading-relaxed text-ink-muted">
+          {t('artistSettings.sectionSubtitle')}
+        </p>
+      </header>
 
       <form
-        onSubmit={form.handleSubmit((v) => updateProfile.mutate(v))}
-        className={isLoading ? 'pointer-events-none opacity-60' : ''}
+        onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))}
+        className={cn(
+          'flex flex-col gap-8',
+          isLoading ? 'pointer-events-none opacity-60' : '',
+        )}
       >
+        {/* Basic Details */}
         <AccentCard>
-          <div className="flex flex-col gap-8 p-8 sm:p-10">
-            <h2 className="font-(family-name:--font-display) text-[20px] font-bold text-ink">
-              {t('profile.profileOverview')}
-            </h2>
+          <div className="flex flex-col gap-7 p-7 sm:p-8">
+            <SectionTitle
+              icon={<CircleUser className="size-4" strokeWidth={1.75} />}
+              tone="terracotta"
+            >
+              {t('artistSettings.basicDetails')}
+            </SectionTitle>
 
-            <div className="grid grid-cols-1 gap-10 lg:grid-cols-[200px_1fr]">
-              {/* avatar column */}
-              <div className="flex flex-col items-center gap-3">
+            {/* Portrait */}
+            <div className="flex items-center gap-5">
+              <button
+                type="button"
+                onClick={() => avatarRef.current?.click()}
+                className="relative size-16 shrink-0 overflow-hidden rounded-md border border-[rgba(221,192,185,0.5)] bg-[#fbf2ee]"
+                aria-label={t('artistSettings.changePortrait')}
+              >
+                {avatarSrc ? (
+                  <Image
+                    src={avatarSrc}
+                    alt={basic?.name ?? ''}
+                    fill
+                    className="object-cover"
+                    sizes="64px"
+                  />
+                ) : (
+                  <span className="flex size-full items-center justify-center font-(family-name:--font-display) text-2xl font-bold text-primary">
+                    {(basic?.name?.[0] ?? '?').toUpperCase()}
+                  </span>
+                )}
+              </button>
+              <input
+                ref={avatarRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                onChange={onAvatarChange}
+              />
+              <div className="flex flex-col gap-1">
                 <button
                   type="button"
                   onClick={() => avatarRef.current?.click()}
-                  className="group relative size-36 overflow-hidden rounded-md border-[3px] border-[#1e1b19] bg-[#fbf2ee]"
-                  aria-label={t('profile.changeAvatar')}
+                  className="inline-flex h-9 w-fit items-center rounded-md border border-[rgba(221,192,185,0.6)] bg-white px-4 text-[12px] font-semibold text-ink transition-colors hover:border-primary hover:text-primary"
                 >
-                  {avatarPreview || profile?.avatar ? (
-                    <Image
-                      src={avatarPreview ?? profile!.avatar!}
-                      alt={profile?.name ?? ''}
-                      fill
-                      className="object-cover"
-                      sizes="144px"
-                    />
-                  ) : (
-                    <div className="flex size-full items-center justify-center font-(family-name:--font-display) text-4xl font-bold text-primary">
-                      {initial}
-                    </div>
-                  )}
-                  <span className="absolute inset-0 hidden items-center justify-center bg-ink/40 text-[11px] font-bold uppercase tracking-[0.14em] text-white group-hover:flex">
-                    {t('profile.changeAvatar')}
-                  </span>
+                  {t('artistSettings.changePortrait')}
                 </button>
-                <input
-                  ref={avatarRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  className="sr-only"
-                  onChange={onAvatarChange}
-                />
-                <p className="text-center text-[12px] leading-snug text-ink-muted">
-                  {t('profile.avatarHint')}
+                <p className="text-[11px] text-ink-muted">
+                  {t('artistSettings.portraitHint')}
                 </p>
               </div>
+            </div>
 
-              {/* fields column */}
-              <div className="flex flex-col gap-5">
-                <div className="flex flex-col gap-1.5">
-                  <FieldLabel>{t('profile.name')}</FieldLabel>
+            {/* Name row */}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <FieldCol label={t('artistSettings.fullNameEn')}>
+                <input
+                  type="text"
+                  className={inputClass}
+                  dir="ltr"
+                  {...form.register('name', { required: true })}
+                />
+              </FieldCol>
+              {isArtist ? (
+                <FieldCol label={t('artistSettings.fullNameAr')} alignEnd>
+                  <input
+                    type="text"
+                    className={cn(inputClass, 'text-end')}
+                    dir="rtl"
+                    {...form.register('display_name')}
+                  />
+                </FieldCol>
+              ) : (
+                <div />
+              )}
+            </div>
+
+            {/* Phone + Governorate */}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <FieldCol label={t('artistSettings.phoneNumber')}>
+                <input
+                  type="tel"
+                  className={inputClass}
+                  placeholder="+20 10 1234 5678"
+                  {...form.register('phone')}
+                />
+              </FieldCol>
+              <FieldCol label={t('artistSettings.governorateLabel')}>
+                <SelectNative {...form.register('governorate')}>
+                  <option value="">—</option>
+                  {GOVERNORATES.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </SelectNative>
+              </FieldCol>
+            </div>
+
+            {/* Bio */}
+            <FieldCol label={t('artistSettings.artisanBio')}>
+              <div className="relative">
+                <textarea
+                  rows={5}
+                  maxLength={BIO_MAX}
+                  placeholder={t('artistSettings.bioPlaceholder')}
+                  className={cn(
+                    inputClass,
+                    'h-auto resize-none py-3 pe-3 leading-relaxed',
+                  )}
+                  {...form.register('bio')}
+                />
+                <span className="pointer-events-none absolute bottom-3 end-4 text-[11px] text-ink-muted">
+                  {t('artistSettings.bioCounter', {
+                    used: (bio ?? '').length,
+                    max: BIO_MAX,
+                  })}
+                </span>
+              </div>
+            </FieldCol>
+          </div>
+        </AccentCard>
+
+        {/* Craftsmanship Profile — artist only */}
+        {isArtist ? (
+          <AccentCard toneAccent="teal">
+            <div className="flex flex-col gap-7 p-7 sm:p-8">
+              <SectionTitle
+                icon={<Palette className="size-4" strokeWidth={1.75} />}
+                tone="teal"
+              >
+                {t('artistSettings.craftsmanshipProfile')}
+              </SectionTitle>
+
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <FieldCol label={t('artistSettings.primaryCraft')}>
+                  <SelectNative {...form.register('primary_craft')}>
+                    <option value="">—</option>
+                    {[
+                      'Hand-Woven Textiles',
+                      'Handmade Jewelry',
+                      'Pottery & Ceramics',
+                      'Wood Carving',
+                      'Calligraphy',
+                      'Leatherwork',
+                      'Glass & Mosaic',
+                      'Metalwork',
+                    ].map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </SelectNative>
+                </FieldCol>
+                <FieldCol label={t('artistSettings.secondaryCategories')}>
                   <input
                     type="text"
                     className={inputClass}
-                    {...form.register('name', { required: true })}
+                    placeholder="Natural Dyeing, Heritage Restoration"
+                    {...form.register('secondary')}
                   />
-                </div>
+                </FieldCol>
+              </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <FieldLabel>{t('profile.phone')}</FieldLabel>
-                  <input
-                    type="tel"
-                    className={inputClass}
-                    placeholder="+20 1XX XXX XXXX"
-                    {...form.register('phone')}
-                  />
+              <div className="flex flex-col gap-3 rounded-lg border border-[rgba(221,192,185,0.4)] bg-[#fbf2ee]/40 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[14px] font-bold text-ink">
+                    {t('artistSettings.customCommissions')}
+                  </span>
+                  <span className="text-[12px] text-ink-muted">
+                    {t('artistSettings.customCommissionsHelp')}
+                  </span>
                 </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <FieldLabel>{t('profile.shortBio')}</FieldLabel>
-                  <textarea
-                    rows={4}
-                    className={cn(inputClass, 'h-auto resize-y py-3 leading-relaxed')}
-                    {...form.register('bio')}
-                  />
-                </div>
-
-                <div className="flex justify-end pt-2">
-                  <Button
-                    type="submit"
-                    size="lg"
-                    disabled={updateProfile.isPending}
-                  >
-                    {updateProfile.isPending
-                      ? t('common.loading')
-                      : t('profile.saveChanges')}
-                  </Button>
-                </div>
+                <ToggleSwitch
+                  on={commissionStatus === 'open'}
+                  labelOn={t('artistSettings.open')}
+                  labelOff={t('artistSettings.closed')}
+                  onChange={(next) =>
+                    form.setValue('commission_status', next ? 'open' : 'closed', {
+                      shouldDirty: true,
+                    })
+                  }
+                />
               </div>
             </div>
+          </AccentCard>
+        ) : null}
+
+        {/* Footer */}
+        <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-[rgba(221,192,185,0.35)] bg-[#fbf2ee]/60 px-6 py-4 sm:flex-row sm:items-center">
+          <span className="text-[12.5px] text-ink-muted">
+            {lastSaved
+              ? t('artistSettings.lastSaved', {
+                  when: new Intl.DateTimeFormat(undefined, {
+                    hour: 'numeric',
+                    minute: '2-digit',
+                  }).format(lastSaved),
+                })
+              : t('artistSettings.neverSaved')}
+          </span>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => form.reset()}
+              className="text-[13px] font-semibold text-ink-muted transition-colors hover:text-ink"
+            >
+              {t('artistSettings.cancel')}
+            </button>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={saveMutation.isPending}
+              className="h-11 rounded-md"
+            >
+              {saveMutation.isPending
+                ? t('common.loading')
+                : t('artistSettings.saveChanges')}
+            </Button>
           </div>
-        </AccentCard>
+        </div>
       </form>
     </section>
+  );
+}
+
+function FieldCol({
+  label,
+  children,
+  alignEnd,
+}: {
+  label: string;
+  children: React.ReactNode;
+  alignEnd?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label
+        className={cn(
+          'text-[13px] font-semibold text-ink',
+          alignEnd ? 'text-end' : '',
+        )}
+      >
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function SectionTitle({
+  icon,
+  tone,
+  children,
+}: {
+  icon: React.ReactNode;
+  tone: 'terracotta' | 'teal';
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span
+        className={cn(
+          'flex size-7 items-center justify-center rounded-full',
+          tone === 'teal'
+            ? 'bg-[#e3eceb] text-[#30666f]'
+            : 'bg-[#f3dcd2] text-primary',
+        )}
+      >
+        {icon}
+      </span>
+      <h2 className="font-(family-name:--font-display) text-[18px] font-bold text-ink">
+        {children}
+      </h2>
+    </div>
+  );
+}
+
+function SelectNative(
+  props: React.SelectHTMLAttributes<HTMLSelectElement> &
+    Record<string, unknown>,
+) {
+  const { className, ...rest } = props;
+  return (
+    <div className="relative">
+      <select
+        {...rest}
+        className={cn(
+          inputClass,
+          'appearance-none pe-10',
+          (className as string) ?? '',
+        )}
+      />
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 end-3 my-auto size-4 text-ink-muted"
+      />
+    </div>
+  );
+}
+
+function ToggleSwitch({
+  on,
+  labelOn,
+  labelOff,
+  onChange,
+}: {
+  on: boolean;
+  labelOn: string;
+  labelOff: string;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className={cn(
+        'inline-flex items-center gap-3 rounded-full border border-transparent px-1 py-1 transition-colors',
+      )}
+    >
+      <span className="text-[12px] font-semibold text-ink-muted">
+        {on ? labelOn : labelOff}
+      </span>
+      <span
+        className={cn(
+          'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
+          on ? 'bg-[#30666f]' : 'bg-[#d7c8c3]',
+        )}
+      >
+        <span
+          className={cn(
+            'inline-block size-5 transform rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.15)] transition-transform',
+            on ? 'translate-x-[22px]' : 'translate-x-0.5',
+          )}
+        />
+      </span>
+    </button>
   );
 }
 
@@ -515,7 +878,6 @@ function ManagementSection() {
             <Select value={locale} onValueChange={onLanguageChange}>
               <SelectTrigger className="h-11 w-[200px] rounded-md border-[rgba(221,192,185,0.6)] bg-white text-[14px] font-medium text-ink">
                 <SelectValue />
-                <ChevronDown className="size-4 text-ink-muted" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="en">{t('profile.english')}</SelectItem>

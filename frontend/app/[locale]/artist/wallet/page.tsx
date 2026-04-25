@@ -484,42 +484,53 @@ function RevenueGrowthCard({
       </div>
 
       {/* Chart */}
-      <div className="flex h-[240px] items-end gap-4 sm:gap-6">
-        {data.length === 0 ? (
-          <p className="mx-auto self-center text-sm text-ink-muted">—</p>
-        ) : (
-          data.map((d, i) => {
-            const pct = (d.amount / max) * 100;
-            const height = Math.max(pct, 4);
-            const isActive = i === active;
-            return (
-              <div
-                key={d.key}
-                className="relative flex flex-1 flex-col items-center gap-2"
-                onMouseEnter={() => setHoverIndex(i)}
-                onMouseLeave={() => setHoverIndex(null)}
-              >
-                {isActive && d.amount > 0 ? (
-                  <div className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] font-semibold text-white shadow-[0_2px_6px_rgba(30,27,25,0.2)]">
-                    {currency} {nfFormat(d.amount)}
-                  </div>
-                ) : null}
+      {data.length === 0 ? (
+        <div className="flex h-[240px] items-center justify-center text-sm text-ink-muted">
+          —
+        </div>
+      ) : (
+        <>
+          <div className="flex h-[240px] items-end gap-4 sm:gap-6">
+            {data.map((d, i) => {
+              const pct = (d.amount / max) * 100;
+              const height = d.amount > 0 ? Math.max(pct, 4) : 2;
+              const isActive = i === active;
+              return (
                 <div
-                  className={cn(
-                    'w-full rounded-t-md transition-colors',
-                    isActive ? 'bg-[#0f3c42]' : 'bg-[#f3dcd2]',
-                  )}
-                  style={{ height: `${height}%` }}
-                  aria-label={`${d.month} ${d.amount}`}
-                />
-                <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
-                  {d.month}
-                </span>
-              </div>
-            );
-          })
-        )}
-      </div>
+                  key={d.key}
+                  className="relative flex h-full flex-1 items-end"
+                  onMouseEnter={() => setHoverIndex(i)}
+                  onMouseLeave={() => setHoverIndex(null)}
+                >
+                  {isActive && d.amount > 0 ? (
+                    <div className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] font-semibold text-white shadow-[0_2px_6px_rgba(30,27,25,0.2)]">
+                      {currency} {nfFormat(d.amount)}
+                    </div>
+                  ) : null}
+                  <div
+                    className={cn(
+                      'w-full rounded-t-md transition-colors',
+                      isActive && d.amount > 0 ? 'bg-[#0f3c42]' : 'bg-[#f3dcd2]',
+                    )}
+                    style={{ height: `${height}%` }}
+                    aria-label={`${d.month} ${d.amount}`}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-3 flex gap-4 sm:gap-6">
+            {data.map((d) => (
+              <span
+                key={d.key}
+                className="flex-1 text-center text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-muted"
+              >
+                {d.month}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

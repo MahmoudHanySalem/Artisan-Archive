@@ -18,8 +18,11 @@ import {
 } from '@stripe/react-stripe-js';
 import Image from 'next/image';
 import {
+  Check,
   CreditCard,
   Lock,
+  MapPin,
+  Phone as PhoneIcon,
   ShieldCheck,
   Truck,
 } from 'lucide-react';
@@ -57,6 +60,29 @@ interface ShippingForm {
   address: string;
 }
 
+interface SavedAddress {
+  id: number;
+  label: string;
+  recipient_name: string;
+  line1: string;
+  city: string;
+  governorate: string;
+  phone: string;
+  is_default: boolean;
+}
+
+interface SavedPaymentMethod {
+  id: number;
+  type: 'card' | 'paypal';
+  brand: string | null;
+  last4: string | null;
+  exp_month: number | null;
+  exp_year: number | null;
+  holder_name: string | null;
+  paypal_email: string | null;
+  is_default: boolean;
+}
+
 type PaymentMethod = 'stripe' | 'paypal' | 'cod';
 
 const stripePromise = process.env.NEXT_PUBLIC_STRIPE_KEY
@@ -73,6 +99,12 @@ const STRIPE_ELEMENT_STYLE = {
   invalid: { color: '#9e2146' },
 };
 
+interface StripeConfirmResult {
+  paymentIntentId?: string;
+  error?: string;
+  processing?: boolean;
+}
+
 function CheckoutForm() {
   const t = useTranslations();
   const locale = useLocale();
@@ -80,10 +112,11 @@ function CheckoutForm() {
   const queryClient = useQueryClient();
   const clearCartStore = useCartStore((s) => s.clear);
   const { cart } = useCart();
-  const stripe = useStripe();
-  const elements = useElements();
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('stripe');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
   const [processing, setProcessing] = useState(false);
+  const stripeConfirmRef = React.useRef<
+    ((amount: number) => Promise<StripeConfirmResult>) | null
+  >(null);
 
   const nf = locale === 'ar' ? 'ar-EG' : 'en-US';
   const fmt = (n: number) => n.toLocaleString(nf);
@@ -99,14 +132,84 @@ function CheckoutForm() {
     staleTime: 30 * 60 * 1000,
   });
 
+  const { data: savedAddresses = [] } = useQuery<SavedAddress[]>({
+    queryKey: ['addresses'],
+    queryFn: async () => {
+      const { data } =
+        await api.get<ApiResponse<SavedAddress[]>>('/addresses');
+      return data.data;
+    },
+  });
+
+  const { data: savedPaymentMethods = [] } = useQuery<SavedPaymentMethod[]>({
+    queryKey: ['payment-methods'],
+    queryFn: async () => {
+      const { data } =
+        await api.get<ApiResponse<SavedPaymentMethod[]>>('/payment-methods');
+      return data.data;
+    },
+  });
+
   const {
     register,
     handleSubmit,
     control,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<ShippingForm>();
   const selectedGovernorate = watch('governorate');
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
+  const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState<number | null>(null);
+  const hasAutoSelectedAddress = React.useRef(false);
+  const hasAutoSelectedPayment = React.useRef(false);
+
+  // Auto-select default saved address on first load
+  React.useEffect(() => {
+    if (hasAutoSelectedAddress.current || savedAddresses.length === 0) return;
+    hasAutoSelectedAddress.current = true;
+    const def =
+      savedAddresses.find((a) => a.is_default) ?? savedAddresses[0];
+    setSelectedAddressId(def.id);
+    setValue('name', def.recipient_name);
+    setValue('address', def.line1);
+    setValue('city', def.city);
+    setValue('governorate', def.governorate);
+    setValue('phone', def.phone);
+  }, [savedAddresses, setValue]);
+
+  // Auto-select default saved payment method on first load
+  React.useEffect(() => {
+    if (hasAutoSelectedPayment.current || savedPaymentMethods.length === 0) return;
+    hasAutoSelectedPayment.current = true;
+    const def =
+      savedPaymentMethods.find((m) => m.is_default) ?? savedPaymentMethods[0];
+    setSelectedPaymentMethodId(def.id);
+    setPaymentMethod(def.type === 'paypal' ? 'paypal' : 'stripe');
+  }, [savedPaymentMethods]);
+
+  const pickSavedAddress = (addr: SavedAddress) => {
+    setSelectedAddressId(addr.id);
+    setValue('name', addr.recipient_name, { shouldValidate: true });
+    setValue('address', addr.line1, { shouldValidate: true });
+    setValue('city', addr.city, { shouldValidate: true });
+    setValue('governorate', addr.governorate, { shouldValidate: true });
+    setValue('phone', addr.phone, { shouldValidate: true });
+  };
+
+  const clearSavedAddress = () => {
+    setSelectedAddressId(null);
+    setValue('name', '');
+    setValue('address', '');
+    setValue('city', '');
+    setValue('governorate', '');
+    setValue('phone', '');
+  };
+
+  const activeSavedCard =
+    selectedPaymentMethodId != null
+      ? savedPaymentMethods.find((m) => m.id === selectedPaymentMethodId) ?? null
+      : null;
 
   const selectedRate =
     shippingRates.find((r) => r.governorate === selectedGovernorate) ?? null;
@@ -139,40 +242,43 @@ function CheckoutForm() {
         });
         handleOrderSuccess();
       } else if (paymentMethod === 'stripe') {
-        if (!stripe || !elements) {
+        // Saved Stripe card: skip Elements, create intent server-side and submit.
+        if (activeSavedCard && activeSavedCard.type === 'card') {
+          const { data: intentData } = await api.post<
+            ApiResponse<{ payment_intent_id: string }>
+          >('/payments/stripe/intent', {
+            amount: grandTotal,
+            currency: 'egp',
+          });
+          await api.post('/orders', {
+            shipping_address: values,
+            payment_method: 'stripe',
+            stripe_payment_intent_id: intentData.data.payment_intent_id,
+          });
+          handleOrderSuccess();
+          return;
+        }
+
+        if (!stripeConfirmRef.current) {
           toast.error('Stripe not loaded');
           setProcessing(false);
           return;
         }
 
-        const { data: intentData } = await api.post<
-          ApiResponse<{ client_secret: string; payment_intent_id: string }>
-        >('/payments/stripe/intent', { amount: grandTotal });
+        const result = await stripeConfirmRef.current(grandTotal);
 
-        const cardNumber = elements.getElement(CardNumberElement);
-        if (!cardNumber) {
-          toast.error('Card element not found');
-          setProcessing(false);
-          return;
-        }
-
-        const { error, paymentIntent } = await stripe.confirmCardPayment(
-          intentData.data.client_secret,
-          { payment_method: { card: cardNumber } }
-        );
-
-        if (error) {
+        if (result.error) {
           router.push(
-            `/${locale}/checkout/result?status=failed&reason=${encodeURIComponent(error.message ?? 'Payment failed')}`
+            `/${locale}/checkout/result?status=failed&reason=${encodeURIComponent(result.error)}`
           );
           return;
         }
 
-        if (paymentIntent?.status === 'succeeded') {
+        if (result.paymentIntentId) {
           await api.post('/orders', {
             shipping_address: values,
             payment_method: 'stripe',
-            stripe_payment_intent_id: paymentIntent.id,
+            stripe_payment_intent_id: result.paymentIntentId,
           });
           handleOrderSuccess();
         } else {
@@ -224,13 +330,40 @@ function CheckoutForm() {
                 {t('checkout.shippingAddressTitle')}
               </h2>
 
-              {/* Saved addresses — hidden until backend exists */}
-              {/* <SavedAddressPicker /> */}
+              {savedAddresses.length > 0 ? (
+                <div className="flex flex-col gap-3">
+                  <span className="text-sm font-bold text-ink">
+                    {t('checkout.savedAddresses')}
+                  </span>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {savedAddresses.map((a) => (
+                      <SavedAddressTile
+                        key={a.id}
+                        address={a}
+                        active={selectedAddressId === a.id}
+                        onSelect={() => pickSavedAddress(a)}
+                        defaultLabel={t('checkout.default')}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : null}
 
               <div className="flex flex-col gap-4">
-                <span className="text-sm font-bold text-ink">
-                  {t('checkout.addNewAddress')}
-                </span>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-ink">
+                    {t('checkout.addNewAddress')}
+                  </span>
+                  {selectedAddressId != null ? (
+                    <button
+                      type="button"
+                      onClick={clearSavedAddress}
+                      className="text-[12px] font-semibold text-ink-muted transition-colors hover:text-primary"
+                    >
+                      {t('checkout.changeMethod')}
+                    </button>
+                  ) : null}
+                </div>
 
                 <form
                   id="checkout-form"
@@ -345,16 +478,64 @@ function CheckoutForm() {
                 {t('checkout.paymentMethod')}
               </h2>
 
+              {savedPaymentMethods.length > 0 ? (
+                <div className="flex flex-col gap-3">
+                  <span className="text-sm font-bold text-ink">
+                    {t('checkout.savedMethods')}
+                  </span>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {savedPaymentMethods.map((m) => (
+                      <SavedPaymentTile
+                        key={m.id}
+                        method={m}
+                        active={selectedPaymentMethodId === m.id}
+                        onSelect={() => {
+                          setSelectedPaymentMethodId(m.id);
+                          setPaymentMethod(m.type === 'paypal' ? 'paypal' : 'stripe');
+                        }}
+                        defaultLabel={t('checkout.default')}
+                      />
+                    ))}
+                  </div>
+                  {activeSavedCard ? (
+                    <p className="text-[12px] text-ink-muted">
+                      {activeSavedCard.type === 'card'
+                        ? t('checkout.usingSavedCard', {
+                            brand: activeSavedCard.brand ?? 'Card',
+                            last4: activeSavedCard.last4 ?? '••••',
+                          })
+                        : t('checkout.usingSavedPaypal', {
+                            email: activeSavedCard.paypal_email ?? '',
+                          })}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
               <div className="flex flex-col gap-3">
-                <span className="text-sm font-bold text-ink">
-                  {t('checkout.addNewMethod')}
-                </span>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-ink">
+                    {t('checkout.addNewMethod')}
+                  </span>
+                  {selectedPaymentMethodId != null ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPaymentMethodId(null)}
+                      className="text-[12px] font-semibold text-ink-muted transition-colors hover:text-primary"
+                    >
+                      {t('checkout.changeMethod')}
+                    </button>
+                  ) : null}
+                </div>
 
                 <div className="overflow-hidden rounded-md bg-[#fbf2ee]">
                   {/* Credit or Debit Card */}
                   <PaymentRow
                     active={paymentMethod === 'stripe'}
-                    onSelect={() => setPaymentMethod('stripe')}
+                    onSelect={() => {
+                      setPaymentMethod('stripe');
+                      setSelectedPaymentMethodId(null);
+                    }}
                     label={t('checkout.creditOrDebit')}
                     right={
                       <div className="inline-flex items-center gap-1.5">
@@ -362,14 +543,29 @@ function CheckoutForm() {
                         <BrandChip label="MC" />
                       </div>
                     }
-                    expanded={paymentMethod === 'stripe'}
-                    expandedContent={<StripeCardFields t={t} />}
+                    expanded={
+                      paymentMethod === 'stripe' &&
+                      selectedPaymentMethodId == null
+                    }
+                    expandedContent={
+                      <Elements stripe={stripePromise}>
+                        <StripePaymentSection
+                          t={t}
+                          registerConfirm={(fn) => {
+                            stripeConfirmRef.current = fn;
+                          }}
+                        />
+                      </Elements>
+                    }
                   />
                   <Divider />
                   {/* PayPal */}
                   <PaymentRow
                     active={paymentMethod === 'paypal'}
-                    onSelect={() => setPaymentMethod('paypal')}
+                    onSelect={() => {
+                      setPaymentMethod('paypal');
+                      setSelectedPaymentMethodId(null);
+                    }}
                     label={t('checkout.paypal')}
                     right={<BrandChip label="PayPal" tone="paypal" />}
                     expanded={paymentMethod === 'paypal'}
@@ -402,7 +598,10 @@ function CheckoutForm() {
                   {/* Cash on Delivery */}
                   <PaymentRow
                     active={paymentMethod === 'cod'}
-                    onSelect={() => setPaymentMethod('cod')}
+                    onSelect={() => {
+                      setPaymentMethod('cod');
+                      setSelectedPaymentMethodId(null);
+                    }}
                     label={t('checkout.cod')}
                     right={
                       <Truck
@@ -641,13 +840,47 @@ function BrandChip({
   );
 }
 
-function StripeCardFields({
+function StripePaymentSection({
   t,
+  registerConfirm,
 }: {
   t: ReturnType<typeof useTranslations>;
+  registerConfirm: (
+    fn: (amount: number) => Promise<StripeConfirmResult>,
+  ) => void;
 }) {
-  const inputWrap =
-    'flex h-11 items-center rounded-md bg-[#fbf2ee] px-3';
+  const stripe = useStripe();
+  const elements = useElements();
+  const inputWrap = 'flex h-11 items-center rounded-md bg-[#fbf2ee] px-3';
+
+  React.useEffect(() => {
+    registerConfirm(async (amount) => {
+      if (!stripe || !elements) {
+        return { error: 'Stripe not loaded' };
+      }
+
+      const cardNumber = elements.getElement(CardNumberElement);
+      if (!cardNumber) {
+        return { error: 'Card element not found' };
+      }
+
+      const { data: intentData } = await api.post<
+        ApiResponse<{ client_secret: string; payment_intent_id: string }>
+      >('/payments/stripe/intent', { amount });
+
+      const { error, paymentIntent } = await stripe.confirmCardPayment(
+        intentData.data.client_secret,
+        { payment_method: { card: cardNumber } },
+      );
+
+      if (error) return { error: error.message ?? 'Payment failed' };
+      if (paymentIntent?.status === 'succeeded') {
+        return { paymentIntentId: paymentIntent.id };
+      }
+      return { processing: true };
+    });
+  }, [stripe, elements, registerConfirm]);
+
   return (
     <div className="flex flex-col gap-4 rounded-md bg-white p-4">
       <div className="inline-flex items-center gap-1.5 text-[11px] text-ink-muted">
@@ -700,10 +933,137 @@ function StripeCardFields({
   );
 }
 
-export default function CheckoutPage() {
+function SavedAddressTile({
+  address,
+  active,
+  onSelect,
+  defaultLabel,
+}: {
+  address: SavedAddress;
+  active: boolean;
+  onSelect: () => void;
+  defaultLabel: string;
+}) {
   return (
-    <Elements stripe={stripePromise}>
-      <CheckoutForm />
-    </Elements>
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={active}
+      className={cn(
+        'relative flex flex-col gap-2 rounded-lg border p-4 text-start transition-colors',
+        active
+          ? 'border-primary bg-[#fbf2ee]/70 shadow-[0_0_0_1px_rgba(155,63,37,0.35)]'
+          : 'border-[rgba(221,192,185,0.5)] bg-white hover:border-primary/40',
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span
+            className={cn(
+              'flex size-8 items-center justify-center rounded-md',
+              active ? 'bg-primary text-white' : 'bg-[#e6f2f4] text-accent-teal',
+            )}
+          >
+            {active ? (
+              <Check className="size-4" strokeWidth={2.25} />
+            ) : (
+              <MapPin className="size-4" strokeWidth={1.75} />
+            )}
+          </span>
+          <span className="font-(family-name:--font-display) text-[14px] font-bold text-ink">
+            {address.label}
+          </span>
+        </div>
+        {address.is_default ? (
+          <span className="inline-flex items-center rounded-full bg-[#e6f2f4] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-accent-teal">
+            {defaultLabel}
+          </span>
+        ) : null}
+      </div>
+      <div className="flex flex-col gap-0.5 text-[12.5px] leading-relaxed text-ink">
+        <span className="font-semibold">{address.recipient_name}</span>
+        <span>{address.line1}</span>
+        <span className="text-ink-muted">
+          {address.city}, {address.governorate}
+        </span>
+      </div>
+      <div className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-muted">
+        <PhoneIcon className="size-3" strokeWidth={1.75} />
+        {address.phone}
+      </div>
+    </button>
   );
+}
+
+function SavedPaymentTile({
+  method,
+  active,
+  onSelect,
+  defaultLabel,
+}: {
+  method: SavedPaymentMethod;
+  active: boolean;
+  onSelect: () => void;
+  defaultLabel: string;
+}) {
+  const isCard = method.type === 'card';
+  const brand =
+    method.brand?.toLowerCase() === 'visa'
+      ? 'text-[#1a1f71]'
+      : method.brand?.toLowerCase() === 'mastercard'
+        ? 'text-[#cf4a1b]'
+        : 'text-primary';
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={active}
+      className={cn(
+        'relative flex items-center gap-3 rounded-lg border p-4 text-start transition-colors',
+        active
+          ? 'border-primary bg-[#fbf2ee]/70 shadow-[0_0_0_1px_rgba(155,63,37,0.35)]'
+          : 'border-[rgba(221,192,185,0.5)] bg-white hover:border-primary/40',
+      )}
+    >
+      <span
+        className={cn(
+          'flex size-10 items-center justify-center rounded-md',
+          active ? 'bg-primary/10' : 'bg-[#fbf2ee]',
+        )}
+      >
+        <CreditCard className={cn('size-5', brand)} strokeWidth={1.5} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex items-center gap-2">
+          <span className="font-(family-name:--font-display) text-[14px] font-bold text-ink">
+            {isCard ? method.brand ?? 'Card' : 'PayPal'}
+          </span>
+          {method.is_default ? (
+            <span className="inline-flex items-center rounded-full bg-[#e6f2f4] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-accent-teal">
+              {defaultLabel}
+            </span>
+          ) : null}
+        </div>
+        {isCard ? (
+          <span className="font-(family-name:--font-display) text-[13px] font-semibold tracking-[0.12em] text-ink-muted">
+            •••• {method.last4}
+          </span>
+        ) : (
+          <span className="truncate text-[12.5px] text-ink-muted">
+            {method.paypal_email}
+          </span>
+        )}
+      </div>
+      {active ? (
+        <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white">
+          <Check className="size-3" strokeWidth={2.5} />
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
+export default function CheckoutPage() {
+  return <CheckoutForm />;
 }

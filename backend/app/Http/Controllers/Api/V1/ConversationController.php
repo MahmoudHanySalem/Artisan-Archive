@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Helpers\ImageHelper;
 use App\Models\Conversation;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,6 +21,71 @@ class ConversationController extends ApiController
             ->paginate(20);
 
         return $this->paginated($conversations);
+    }
+
+    /**
+     * Create or return a direct conversation between the current user and another user.
+     * Accepts { with_username } or { with_user_id }.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'with_username' => ['required_without:with_user_id', 'string'],
+            'with_user_id'  => ['required_without:with_username', 'integer'],
+        ]);
+
+        $user = $request->user();
+
+        $other = isset($data['with_username'])
+            ? User::where('username', $data['with_username'])->where('is_active', true)->first()
+            : User::where('id', $data['with_user_id'])->where('is_active', true)->first();
+
+        if (! $other) {
+            return $this->notFound('User not found.');
+        }
+
+        if ($other->id === $user->id) {
+            return $this->error('Cannot chat with yourself.', 422);
+        }
+
+        // Canonical ordering: smaller ID → buyer_id, larger → artist_id.
+        // reference_id = 0 for direct chats so the composite unique index holds.
+        $buyerId  = min($user->id, $other->id);
+        $artistId = max($user->id, $other->id);
+
+        $conversation = Conversation::firstOrCreate([
+            'type'         => 'direct',
+            'buyer_id'     => $buyerId,
+            'artist_id'    => $artistId,
+            'reference_id' => 0,
+        ]);
+
+        $conversation->load(['buyer', 'artist', 'lastMessage']);
+
+        return $this->success([
+            'id'           => $conversation->id,
+            'type'         => $conversation->type,
+            'buyer_id'     => $conversation->buyer_id,
+            'artist_id'    => $conversation->artist_id,
+            'buyer'        => $this->userBrief($conversation->buyer),
+            'artist'       => $this->userBrief($conversation->artist),
+            'last_message' => $conversation->lastMessage->first(),
+            'created_at'   => $conversation->created_at,
+            'updated_at'   => $conversation->updated_at,
+        ]);
+    }
+
+    private function userBrief(?User $u): ?array
+    {
+        if (! $u) {
+            return null;
+        }
+        return [
+            'id'       => $u->id,
+            'name'     => $u->name,
+            'username' => $u->username,
+            'avatar'   => $u->avatar ? ImageHelper::url($u->avatar) : null,
+        ];
     }
 
     public function show(Request $request, Conversation $conversation): JsonResponse

@@ -22,8 +22,8 @@ class ArtistProfileController extends ApiController
             ->where('is_active', true)
             ->with([
                 'artistProfile',
-                'products'  => fn ($q) => $q->where('status', 'active')->with('images')->latest()->limit(12),
-                'services'  => fn ($q) => $q->where('status', 'active')->latest()->limit(12),
+                'products'  => fn ($q) => $q->where('status', 'active')->with(['images', 'category'])->latest()->limit(12),
+                'services'  => fn ($q) => $q->where('status', 'active')->with('category')->latest()->limit(12),
             ])
             ->first();
 
@@ -152,6 +152,7 @@ class ArtistProfileController extends ApiController
         $profile = $artist->artistProfile;
 
         $profileData = $profile ? [
+            'display_name'       => $profile->display_name,
             'specialties'        => $profile->specialties,
             'craft_description'  => $profile->craft_description,
             'commission_status'  => $profile->commission_status,
@@ -180,12 +181,20 @@ class ArtistProfileController extends ApiController
                 ? $artist->products->map(fn ($p) => [
                     'id'             => $p->id,
                     'title'          => $p->title,
+                    'description'    => $p->description,
                     'price'          => $p->price,
                     'stock'          => $p->stock,
                     'status'         => $p->status,
                     'average_rating' => $p->average_rating,
                     'total_reviews'  => $p->total_reviews,
                     'sales_count'    => $p->sales_count ?? 0,
+                    'category'       => $p->category ? [
+                        'id'   => $p->category->id,
+                        'slug' => $p->category->slug,
+                        'name' => is_string($raw = $p->category->getRawOriginal('name'))
+                            ? json_decode($raw, true)
+                            : $raw,
+                    ] : null,
                     'images'         => $p->images->map(fn ($img) => [
                         'id'         => $img->id,
                         'url'        => $img->url,
@@ -195,12 +204,22 @@ class ArtistProfileController extends ApiController
                 : [],
             'services'   => $artist->relationLoaded('services')
                 ? $artist->services->map(fn ($s) => [
-                    'id'            => $s->id,
-                    'title'         => $s->title,
-                    'price_min'     => $s->price_min,
-                    'price_max'     => $s->price_max,
-                    'delivery_days' => $s->delivery_days,
-                    'images'        => collect($s->images ?? [])->map(fn ($p) => [
+                    'id'             => $s->id,
+                    'title'          => $s->title,
+                    'description'    => $s->description,
+                    'price_min'      => $s->price_min,
+                    'price_max'      => $s->price_max,
+                    'delivery_days'  => $s->delivery_days,
+                    'revision_limit' => $s->revision_limit,
+                    'tags'           => $s->tags,
+                    'category'       => $s->category ? [
+                        'id'   => $s->category->id,
+                        'slug' => $s->category->slug,
+                        'name' => is_string($raw = $s->category->getRawOriginal('name'))
+                            ? json_decode($raw, true)
+                            : $raw,
+                    ] : null,
+                    'images'         => collect($s->images ?? [])->map(fn ($p) => [
                         'path' => $p,
                         'url'  => ImageHelper::url($p),
                     ])->values()->all(),

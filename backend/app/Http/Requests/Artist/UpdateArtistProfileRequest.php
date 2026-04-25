@@ -22,6 +22,7 @@ class UpdateArtistProfileRequest extends FormRequest
             'phone'       => ['sometimes', 'nullable', 'string', 'max:20'],
             'avatar'      => ['sometimes', 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             // Artist profile fields
+            'display_name'       => ['sometimes', 'nullable', 'string', 'max:255'],
             'specialties'        => ['sometimes', 'nullable', 'array'],
             'specialties.*'      => ['string', 'max:50'],
             'craft_description'  => ['sometimes', 'nullable', 'string', 'max:2000'],
@@ -43,6 +44,6 @@ class UpdateArtistProfileRequest extends FormRequest
 
     public function profileData(): array
     {
-        return $this->only(['specialties', 'craft_description', 'commission_status', 'website', 'instagram', 'facebook', 'bank_name', 'account_number', 'account_holder_name']);
+        return $this->only(['display_name', 'specialties', 'craft_description', 'commission_status', 'website', 'instagram', 'facebook', 'bank_name', 'account_number', 'account_holder_name']);
     }
 }
