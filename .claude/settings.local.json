@@ -106,7 +106,9 @@
       "Bash(php -l routes/api.php)",
       "Bash(npx eslint *)",
       "Bash(grep -n 'fillable\\\\|protected $fillable\\\\|display_name' backend/app/Models/ArtistProfile.php)",
-      "Bash(/c/php-8.4.7/php.exe artisan *)"
+      "Bash(/c/php-8.4.7/php.exe artisan *)",
+      "Bash(grep -E \"README|\\\\.md$|\\\\.drawio|\\\\.pdf|\\\\.docx\")",
+      "Bash(find /d/Apps/University/Graduation-Project/frontend/app/[locale] -type d)"
     ],
     "additionalDirectories": [
       "D:\\apps\\college\\Graduation-Project\\frontend\\app\\[locale]\\(main)\\refunds",

@@ -59,7 +59,7 @@ export default function LoginPage() {
 
   return (
     <AuthCard>
-      <AuthHeading title={t('auth.login')} subtitle="HandMadeHub" />
+      <AuthHeading title={t('auth.login')} subtitle="Artisan" />
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
