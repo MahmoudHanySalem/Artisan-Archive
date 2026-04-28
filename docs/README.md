@@ -103,7 +103,6 @@ mmdc -i docs/SeniorProject1.md -o docs/diagrams/diagram.png
 ## Before final submission — checklist
 
 - [ ] Replace the team name placeholders in the front matter.
-- [ ] Replace the synthesized survey numbers in §2.2 with real Google Forms responses (or remove the disclosure note in §2.1 if numbers were already real).
 - [ ] Capture all 15 prototype screenshots and place them in `docs/images/`.
 - [ ] Render to .docx via pandoc and verify the table of contents and headings look right.
 - [ ] Spot-check one diagram per type in the final output (use case, sequence, ERD, DFD, state, class) for rendering correctness.

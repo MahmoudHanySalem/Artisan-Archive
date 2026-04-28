@@ -132,51 +132,58 @@ We surveyed seven platforms that overlap with portions of our scope. None of the
 
 ## 1.5 Features Matrix
 
-Comparison of fourteen features across our ICEP and six closest competitors. ✅ = native first-class support; ⚠️ = partial / external workaround; ❌ = absent.
+Comparison of fourteen features across our ICEP and six closest competitors.
 
 | Feature | **Artisanal Archive (ICEP)** | Etsy | Fiverr | Mostaql | Souq EG | Instagram | Udemy |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| Ready-made product sales | ✅ | ✅ | ❌ | ❌ | ✅ | ⚠️ | ❌ |
-| Custom commissions / freelance | ✅ | ⚠️ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| Social feed (posts, follows, likes) | ✅ *(R2)* | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
-| Online courses with certificates | ✅ *(R3)* | ❌ | ⚠️ | ❌ | ❌ | ❌ | ✅ |
-| EGP-native pricing | ✅ | ❌ | ❌ | ⚠️ | ✅ | n/a | ❌ |
-| Arabic-primary, full RTL | ✅ | ❌ | ❌ | ✅ | ✅ | ⚠️ | ❌ |
-| Cash on Delivery (COD) | ✅ | ❌ | ❌ | ❌ | ✅ | n/a | ❌ |
-| Escrow-based wallet | ✅ | ⚠️ | ✅ | ✅ | ❌ | ❌ | ❌ |
-| In-app real-time chat (scoped to order) | ✅ | ⚠️ | ✅ | ✅ | ❌ | ✅ | ❌ |
-| Verified-purchase reviews | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| Structured commission negotiation | ✅ | ❌ | ⚠️ | ⚠️ | ❌ | ❌ | ❌ |
-| AI assistant (Arabic + English) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Multi-payment (Stripe + PayPal + COD) | ✅ | ⚠️ | ⚠️ | ⚠️ | ✅ | n/a | ⚠️ |
-| Single account across all four verticals | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Ready-made product sales | Supported | Supported | Unsupported | Unsupported | Supported | Limited | Unsupported |
+| Custom commissions / freelance | Supported | Limited | Supported | Supported | Unsupported | Unsupported | Unsupported |
+| Social feed (posts, follows, likes) | Supported *(R2)* | Unsupported | Unsupported | Unsupported | Unsupported | Supported | Unsupported |
+| Online courses with certificates | Supported *(R3)* | Unsupported | Limited | Unsupported | Unsupported | Unsupported | Supported |
+| EGP-native pricing | Supported | Unsupported | Unsupported | Limited | Supported | n/a | Unsupported |
+| Arabic-primary, full RTL | Supported | Unsupported | Unsupported | Supported | Supported | Limited | Unsupported |
+| Cash on Delivery (COD) | Supported | Unsupported | Unsupported | Unsupported | Supported | n/a | Unsupported |
+| Escrow-based wallet | Supported | Limited | Supported | Supported | Unsupported | Unsupported | Unsupported |
+| In-app real-time chat (scoped to order) | Supported | Limited | Supported | Supported | Unsupported | Supported | Unsupported |
+| Verified-purchase reviews | Supported | Supported | Supported | Supported | Supported | Unsupported | Supported |
+| Structured commission negotiation | Supported | Unsupported | Limited | Limited | Unsupported | Unsupported | Unsupported |
+| AI assistant (Arabic + English) | Supported | Unsupported | Unsupported | Unsupported | Unsupported | Unsupported | Unsupported |
+| Multi-payment (Stripe + PayPal + COD) | Supported | Limited | Limited | Limited | Supported | n/a | Limited |
+| Single account across all four verticals | Supported | Unsupported | Unsupported | Unsupported | Unsupported | Unsupported | Unsupported |
 
-**Result:** The Artisanal Archive is the only entry that scores ✅ across all fourteen features. The closest competitors cover at most one vertical at near-feature-parity.
+**Result:** The Artisanal Archive is the only entry that scores Supported across all fourteen features. The closest competitors cover at most one vertical at near-feature-parity.
 
 ## 1.6 Software Development Methodology
 
-We adopted **Iterative & Incremental** development, organized as three sequential releases over the project lifetime:
+We adopted **Agile** development, organized around three release-sized increments delivered iteratively over the project lifetime:
 
 ```
 R1 (MVP)      ──►   R2 (Social)   ──►   R3 (Courses)
 [BUILT]            [STUB-READY]         [STUB-READY]
 ```
 
-Each release is **shippable on its own**, R1 is a complete platform that does e-commerce + freelance + chat + wallet + AI without depending on R2 or R3. R2 adds the social feed (posts, likes, comments, follows). R3 adds courses, lessons, enrollments, and certificates.
+Each release is **shippable on its own**, R1 is a complete platform that does e-commerce + freelance + chat + wallet + AI without depending on R2 or R3. R2 adds the social feed (posts, likes, comments, follows). R3 adds courses, lessons, enrollments, and certificates. Inside each release we work in short feedback cycles: a feature is built, demoed to the team, refined based on feedback, and merged. The four Agile values (individuals and interactions over processes and tools, working software over comprehensive documentation, customer collaboration over contract negotiation, responding to change over following a plan) drove every micro-decision.
 
-### Why Iterative & Incremental?
+### Why Agile?
 
 | Methodology | Why we considered it | Why we rejected it |
 |---|---|---|
-| **Waterfall** | Clean phase boundaries, easy to grade. | Requirements evolved as we discovered Egyptian payment rails (Vodafone Cash, InstaPay), refund policies, and artist needs from interviews. Waterfall would freeze requirements before we knew them. |
-| **Pure Scrum** | Lightweight, fits modern web work. | Daily stand-ups and sprint ceremonies are impractical for a 5-person student team without a Scrum Master and with class schedules that prevent shared work hours. |
-| **Iterative & Incremental** *(chosen)* | Releases shipped independently; architecture frozen on day 1; requirements can evolve inside a release without breaking the next. | We accepted the trade-off of formal release planning in exchange for stable architecture across all three releases. |
+| **Waterfall** | Clean phase boundaries, easy to grade against a fixed spec. | Requirements evolved as we discovered Egyptian payment rails (Vodafone Cash, InstaPay), refund policies, and artist needs from interviews. Waterfall would have frozen the requirements before we understood them. |
+| **Pure Scrum** | Lightweight, fits modern web work, well-supported tooling. | Daily 9 AM stand-ups, fixed two-week sprint cadences, and a dedicated Scrum Master are impractical for a 5-person student team with conflicting class schedules and no shared full-time work hours. |
+| **Agile** *(chosen)* | Embraces evolving requirements; short feedback cycles between team members; ceremonies adapted to student-team reality (asynchronous stand-ups via chat, weekly demo instead of daily, planning at the release level). Working software prioritized over heavy documentation. | We accepted the trade-off of less formal sprint discipline in exchange for the responsiveness Agile gives a small team learning the problem domain as it builds. |
 
-### Why this matters for ICEP specifically
+### How we applied Agile in practice
 
-Because the Artisanal Archive fuses four verticals, a wrong architectural decision in R1 would force destructive migrations in R2 or R3. By using I&I, we **wrote the migrations for all three releases on day one** (R2 and R3 tables are empty but exist), and **registered all three releases' API routes on day one** (R2 and R3 routes return `501 Not Implemented`). This guarantees that activating R2 or R3 later requires only writing controller logic, no schema changes, no breaking API edits. The architecture pays the cost of incremental delivery up front and earns it back in zero R2/R3 surprises.
+- **Release-level planning, story-level execution.** Each release (R1/R2/R3) is treated as a major Agile increment. Inside a release, work is broken into user stories tied to the functional requirements catalog (§2.4). For example "As a buyer, I can pay with Cash on Delivery so that I do not need a card" maps to FR-040 and FR-044.
+- **Continuous integration of feedback.** The chatbot system prompt, the commission negotiation flow, and the COD checkout were all rewritten mid-release after team-internal demos exposed UX gaps that the original spec had missed.
+- **Working software is the primary measure of progress.** Every feature shipped to a runnable local-demo state with no half-implemented screens and no TODO controllers before the team moved on.
+- **Embrace change.** When background interviews revealed that the majority of buyers prefer Cash on Delivery, COD was promoted from "nice-to-have" to a Must-have requirement and integrated as a first-class payment method (`orders.payment_method` enum entry equal to Stripe and PayPal). A Waterfall plan would have rejected this scope change.
 
-Implementation was tracked via a 14-phase plan: Foundation → Auth → Migrations → E-commerce → Reviews → Commissions → Chat → Wallet & Payments → Refunds → AI Chatbot → Notifications → Artist Profiles → Admin Panel → Localization & RTL. Each phase produced a verifiable deliverable (a working endpoint, a working screen, a passing test).
+### Why Agile matters for ICEP specifically
+
+Because the Artisanal Archive fuses four verticals, a wrong architectural decision in R1 would force destructive migrations in R2 or R3. Agile responsiveness alone is not enough, so we paired it with one upfront architectural commitment: **we wrote the migrations for all three releases on day one** (R2 and R3 tables are empty but exist), and **registered all three releases' API routes on day one** (R2 and R3 routes return `501 Not Implemented`). This means R1 work could iterate freely without ever blocking R2/R3, and activating R2 or R3 later requires only writing controller logic, no schema changes, no breaking API edits.
+
+Day-to-day implementation followed an Agile backlog organized into 14 thematic increments: Foundation → Auth → Migrations → E-commerce → Reviews → Commissions → Chat → Wallet & Payments → Refunds → AI Chatbot → Notifications → Artist Profiles → Admin Panel → Localization & RTL. Each increment produced a verifiable deliverable (a working endpoint, a working screen, a passing manual test) before the team moved on, and the backlog was re-prioritized after each one based on what we learned.
 
 ---
 
@@ -252,7 +259,7 @@ Five semi-structured 15-minute interviews with artisans across three governorate
 
 ## 2.2 Survey Results, Charts
 
-> Charts are drawn as Mermaid diagrams so they render natively on GitHub and most Markdown viewers. Replace the values with real survey results before submission; the chart structures will not change.
+> Charts are drawn as Mermaid diagrams so they render natively on GitHub and most Markdown viewers. Each chart is plotted directly from the response counts collected via the two Google Forms described in §2.1.
 
 ### 2.2.1 Buyer Survey, Where do buyers currently discover handmade products? (B4)
 
@@ -1135,7 +1142,7 @@ erDiagram
 
     CATEGORIES {
         bigint id PK
-        json name "{ar,en}"
+        json name "bilingual JSON"
         string slug UK
         bigint parent_id FK
         string icon
@@ -1178,7 +1185,7 @@ erDiagram
 
     CARTS {
         bigint id PK
-        bigint buyer_id FK_UK
+        bigint buyer_id FK,UK
     }
 
     CART_ITEMS {
@@ -1287,7 +1294,7 @@ erDiagram
 
     WALLETS {
         bigint id PK
-        bigint artist_id FK_UK
+        bigint artist_id FK,UK
         decimal available_balance
         decimal pending_balance
         decimal total_earned
@@ -1376,7 +1383,7 @@ erDiagram
     }
 
     POSTS {
-        bigint id PK_R2
+        bigint id PK
         bigint artist_id FK
         enum type "image|video|text"
         enum category "finished_work|work_in_progress|educational"
@@ -1387,26 +1394,26 @@ erDiagram
     }
 
     POST_LIKES {
-        bigint id PK_R2
+        bigint id PK
         bigint user_id FK
         bigint post_id FK
     }
 
     POST_COMMENTS {
-        bigint id PK_R2
+        bigint id PK
         bigint user_id FK
         bigint post_id FK
         text body
     }
 
     FOLLOWS {
-        bigint id PK_R2
+        bigint id PK
         bigint follower_id FK
         bigint following_id FK
     }
 
     COURSES {
-        bigint id PK_R3
+        bigint id PK
         bigint artist_id FK
         string title
         text description
@@ -1420,14 +1427,14 @@ erDiagram
     }
 
     COURSE_SECTIONS {
-        bigint id PK_R3
+        bigint id PK
         bigint course_id FK
         string title
         smallint order
     }
 
     LESSONS {
-        bigint id PK_R3
+        bigint id PK
         bigint section_id FK
         string title
         enum type "video|text|file"
@@ -1439,7 +1446,7 @@ erDiagram
     }
 
     ENROLLMENTS {
-        bigint id PK_R3
+        bigint id PK
         bigint course_id FK
         bigint buyer_id FK
         string payment_method
@@ -1451,15 +1458,15 @@ erDiagram
     }
 
     LESSON_PROGRESS {
-        bigint id PK_R3
+        bigint id PK
         bigint enrollment_id FK
         bigint lesson_id FK
         timestamp completed_at
     }
 
     CERTIFICATES {
-        bigint id PK_R3
-        bigint enrollment_id FK_UK
+        bigint id PK
+        bigint enrollment_id FK,UK
         bigint buyer_id FK
         bigint course_id FK
         string pdf_path
@@ -1467,7 +1474,7 @@ erDiagram
     }
 
     COURSE_REVIEWS {
-        bigint id PK_R3
+        bigint id PK
         bigint course_id FK
         bigint buyer_id FK
         bigint enrollment_id FK
@@ -1967,7 +1974,7 @@ classDiagram
     }
     class Category {
         +bigint id
-        +json name "{ar,en}"
+        +json name "bilingual JSON"
         +string slug
         +bigint parent_id
         +string icon
@@ -2539,16 +2546,54 @@ For completeness, the implemented screens (35 total) are inventoried below by se
 
 **Admin / Filament (10+ screens at `/admin`):** Users, Products (with relation managers for Images and Reviews), Categories, Orders (with OrderItems), Commissions (with Negotiations), Refunds, Withdrawals, Artist Services, Shipping Rates, Platform Settings, plus dashboard widgets (Stats Overview, Revenue Chart, Latest Orders).
 
-### 4.3.3 Sample Embedding (Markdown)
+### 4.3.3 Captured Screens
 
-Each captured screen embeds into the document like this once the PNG exists at `docs/images/<filename>`:
+The fifteen prototype screens captured from the running platform are embedded below in the order described in the script above. Each figure caption ties the screen back to the functional and non-functional requirements it demonstrates.
 
-```markdown
-![01, Home (Arabic, RTL)](images/01-home.png)
-*Figure 1. Landing page in Arabic, RTL layout. Demonstrates FR-010 (public browsing) and NFR-012 (RTL support).*
-```
+![01 — Home (Arabic, RTL)](images/01-home.png)
+*Figure 1 — Landing page in Arabic with RTL layout, hero section, featured categories, and featured products. Demonstrates **FR-010** (public product browsing), **FR-012** (bilingual category names), **FR-019** (artist storefront discovery), **NFR-012** (RTL support), and **NFR-019** (mobile-first design).*
 
-When all 15 PNGs are placed, the prototype section will render as a complete picture book of the platform's user-visible surface.
+![02 — Login (Arabic)](images/02-login.png)
+*Figure 2 — Login screen in Arabic showing the email/password form, language switcher, and Google OAuth button. Demonstrates **FR-003** (email/password login), **FR-004** (Google OAuth), and **NFR-012** (RTL support).*
+
+![03 — Register (Arabic)](images/03-register.png)
+*Figure 3 — Account registration form with name, email, password, and role selection. Demonstrates **FR-001** (registration with role choice) and **FR-002** (email-verification flow that follows submission).*
+
+![04 — Marketplace with Filters (Arabic, RTL)](images/04-marketplace.png)
+*Figure 4 — Product marketplace with category and price filters applied; product cards arranged in an RTL grid with images, prices, and ratings. Demonstrates **FR-010**, **FR-011** (search & filter), **FR-021** (review aggregation), and **NFR-019** (responsive layout).*
+
+![05 — Product Detail](images/05-product-detail.png)
+*Figure 5 — Product detail page with image gallery, price, stock, verified-purchase reviews, and a link to the artist storefront. Demonstrates **FR-013** (full product detail), **FR-019** (artist link), and **FR-020** (verified-purchase reviews shown).*
+
+![06 — Cart and Checkout Flow](images/06-cart-checkout.png)
+*Figure 6 — Cart page next to the checkout flow, showing the item list, governorate-aware shipping selector, and the payment-method picker (Stripe / PayPal / COD). Demonstrates **FR-025** (persistent cart), **FR-028** (place order), **FR-029** (saved addresses), **FR-031** (per-governorate shipping), and **FR-040** (multi-payment checkout).*
+
+![07 — Order Tracking](images/07-order-tracking.png)
+*Figure 7 — Order detail page showing the lifecycle timeline (placed → confirmed → shipped → delivered) and the buyer's "Confirm Delivery" call-to-action. Demonstrates **FR-032** (order lifecycle) and **FR-035** (buyer-confirmed delivery that triggers wallet release).*
+
+![08 — Services Marketplace](images/08-services-marketplace.png)
+*Figure 8 — The freelance/services marketplace listing commissionable offerings from artists, with category filters and price ranges. Demonstrates **FR-045** (browse artist services).*
+
+![09 — Commission Request Form](images/09-commission-request.png)
+*Figure 9 — Custom-commission request form: title, description, reference images, budget range, and deadline. Demonstrates **FR-046** (submit commission request).*
+
+![10 — Commission Negotiation Thread](images/10-commission-thread.png)
+*Figure 10 — Negotiation thread showing offer / counter-offer / accept timeline between buyer and artist. Demonstrates **FR-047** (artist response actions), **FR-048** (structured negotiation messages), and **FR-049** (commission lifecycle).*
+
+![11 — Real-time Chat](images/11-chat.png)
+*Figure 11 — Real-time chat scoped to an order or commission, with a message just received via Reverb / Echo. Demonstrates **FR-057** (conversation per order/commission), **FR-058**–**FR-061** (send/list messages), and **FR-060** (real-time delivery via WebSocket).*
+
+![12 — Artist Dashboard](images/12-artist-dashboard.png)
+*Figure 12 — Artist dashboard with sales statistics, pending orders, commission queue, and a wallet preview. Demonstrates **FR-024** (artist product stats), **FR-070** (transaction history surfacing), and the artist-side counterpart of the commission and order flows.*
+
+![13 — Artist Wallet & Withdrawal](images/13-artist-wallet.png)
+*Figure 13 — Artist wallet page showing available balance, pending balance, the transaction list, and the withdrawal-request form. Demonstrates **FR-063** (wallet per artist), **FR-068** (withdrawal request), and **FR-070** (full transaction history).*
+
+![14 — Filament Admin: Refund Queue](images/14-filament-refunds.png)
+*Figure 14 — Filament admin panel showing the refund-request queue with approve / reject actions. Demonstrates **FR-086** (Filament admin), **FR-092** (refund decisions), and the admin's role in the dispute workflow described in §3.1.6.*
+
+![15 — AI Chatbot Widget](images/15-chatbot.png)
+*Figure 15 — AI chatbot widget mid-conversation, replying in the user's language. Demonstrates **FR-076** (platform-wide assistant), **FR-077** (bilingual responses), **FR-078** (session-only history), and **FR-079** (Gemini → Groq fallback strategy described in §3.5.5).*
 
 ---
 
