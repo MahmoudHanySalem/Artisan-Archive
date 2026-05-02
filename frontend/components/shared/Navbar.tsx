@@ -228,10 +228,6 @@ export default function Navbar() {
                     <MessageSquare className="size-4" strokeWidth={1.75} />
                     {t('nav.chat')}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => go('/refunds')}>
-                    <RotateCcw className="size-4" strokeWidth={1.75} />
-                    {t('nav.refunds')}
-                  </DropdownMenuItem>
 
                   {user.role === 'artist' ? (
                     <>

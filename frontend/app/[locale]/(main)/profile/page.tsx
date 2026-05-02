@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   Trash2,
   Wallet,
+  X,
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -136,7 +137,7 @@ function AccentCard({
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-xl border border-[rgba(221,192,185,0.35)] bg-white shadow-card',
+        'relative overflow-visible rounded-xl border border-[rgba(221,192,185,0.35)] bg-white shadow-card',
         className,
       )}
     >
@@ -204,6 +205,17 @@ const GOVERNORATES = [
   'Sohag',
   'South Sinai',
   'Suez',
+];
+
+const CRAFT_OPTIONS = [
+  'Hand-Woven Textiles',
+  'Handmade Jewelry',
+  'Pottery & Ceramics',
+  'Wood Carving',
+  'Calligraphy',
+  'Leatherwork',
+  'Glass & Mosaic',
+  'Metalwork',
 ];
 
 interface PersonalForm {
@@ -489,16 +501,7 @@ function PersonalInfoSection() {
                 <FieldCol label={t('artistSettings.primaryCraft')}>
                   <SelectNative {...form.register('primary_craft')}>
                     <option value="">—</option>
-                    {[
-                      'Hand-Woven Textiles',
-                      'Handmade Jewelry',
-                      'Pottery & Ceramics',
-                      'Wood Carving',
-                      'Calligraphy',
-                      'Leatherwork',
-                      'Glass & Mosaic',
-                      'Metalwork',
-                    ].map((c) => (
+                    {CRAFT_OPTIONS.map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
@@ -506,11 +509,15 @@ function PersonalInfoSection() {
                   </SelectNative>
                 </FieldCol>
                 <FieldCol label={t('artistSettings.secondaryCategories')}>
-                  <input
-                    type="text"
-                    className={inputClass}
-                    placeholder="Natural Dyeing, Heritage Restoration"
-                    {...form.register('secondary')}
+                  <Controller
+                    name="secondary"
+                    control={form.control}
+                    render={({ field }) => (
+                      <MultiSelectDropdown
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    )}
                   />
                 </FieldCol>
               </div>
@@ -689,6 +696,96 @@ function ToggleSwitch({
         />
       </span>
     </button>
+  );
+}
+
+function MultiSelectDropdown({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = value
+    ? value
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+
+  const toggleOption = (opt: string) => {
+    if (selected.includes(opt)) {
+      onChange(selected.filter((s) => s !== opt).join(', '));
+    } else {
+      onChange([...selected, opt].join(', '));
+    }
+  };
+
+  const removeOption = (e: React.MouseEvent, opt: string) => {
+    e.stopPropagation();
+    onChange(selected.filter((s) => s !== opt).join(', '));
+  };
+
+  return (
+    <div className="relative">
+      <div
+        className={cn(
+          inputClass,
+          'flex min-h-12 h-auto flex-wrap items-center gap-2 py-2 cursor-pointer pe-10',
+          open && 'border-primary/60 ring-3 ring-primary/15'
+        )}
+        onClick={() => setOpen(!open)}
+      >
+        {selected.length === 0 ? (
+          <span className="text-[#9b8a85]">Select secondary crafts...</span>
+        ) : (
+          selected.map((s) => (
+            <span
+              key={s}
+              className="inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-1 text-xs font-semibold text-primary"
+            >
+              {s}
+              <button
+                type="button"
+                onClick={(e) => removeOption(e, s)}
+                className="inline-flex items-center justify-center rounded-full hover:bg-primary/20 p-0.5 transition-colors"
+                aria-label={`Remove ${s}`}
+              >
+                <X className="size-3" strokeWidth={2.5} />
+              </button>
+            </span>
+          ))
+        )}
+        <ChevronDown
+          aria-hidden
+          className="absolute inset-y-0 end-3 my-auto size-4 text-ink-muted"
+        />
+      </div>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute top-full z-50 mt-1 max-h-60 w-full overflow-auto rounded-md border border-[rgba(221,192,185,0.45)] bg-white p-1 shadow-lg">
+            {CRAFT_OPTIONS.map((opt) => {
+              const isSelected = selected.includes(opt);
+              return (
+                <div
+                  key={opt}
+                  className={cn(
+                    'flex cursor-pointer items-center justify-between rounded-sm px-3 py-2 text-sm transition-colors hover:bg-[#fbf2ee]',
+                    isSelected ? 'bg-[#fbf2ee]/50 font-semibold text-primary' : 'text-ink'
+                  )}
+                  onClick={() => toggleOption(opt)}
+                >
+                  {opt}
+                  {isSelected && <Check className="size-4" strokeWidth={2.5} />}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -1552,7 +1649,7 @@ function PaymentTypeRow({
   return (
     <div
       className={cn(
-        'flex flex-col gap-4 rounded-md border transition-colors',
+        'flex flex-col rounded-md border transition-all duration-300',
         picked
           ? 'border-primary/60 bg-[#fbf2ee]/40 p-5'
           : 'border-transparent p-3',
@@ -1566,7 +1663,7 @@ function PaymentTypeRow({
         <span className="flex items-center gap-3">
           <span
             className={cn(
-              'flex size-5 shrink-0 items-center justify-center rounded-full border-2',
+              'flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
               picked
                 ? 'border-primary bg-primary'
                 : 'border-[rgba(221,192,185,0.8)] bg-white',
@@ -1580,7 +1677,16 @@ function PaymentTypeRow({
         </span>
         {rightChips}
       </button>
-      {picked ? children : null}
+      <div
+        className={cn(
+          'grid transition-all duration-300 ease-in-out',
+          picked ? 'grid-rows-[1fr] opacity-100 mt-4' : 'grid-rows-[0fr] opacity-0 mt-0'
+        )}
+      >
+        <div className="overflow-hidden">
+          {children}
+        </div>
+      </div>
     </div>
   );
 }

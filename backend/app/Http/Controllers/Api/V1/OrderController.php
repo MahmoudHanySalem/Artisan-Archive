@@ -29,9 +29,7 @@ class OrderController extends ApiController
     {
         $user = $request->user();
 
-        $query = $user->isArtist()
-            ? Order::whereHas('items', fn ($q) => $q->where('artist_id', $user->id))
-            : Order::where('buyer_id', $user->id);
+        $query = Order::where('buyer_id', $user->id);
 
         $orders = $query->with(['items.product.images', 'buyer'])
             ->orderByDesc('created_at')
