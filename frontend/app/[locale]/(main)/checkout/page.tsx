@@ -904,9 +904,18 @@ function PaymentRow({
         <span className="flex-1 text-sm font-semibold text-ink">{label}</span>
         {right ? <span className="shrink-0">{right}</span> : null}
       </button>
-      {expanded && expandedContent ? (
-        <div className="px-4 pb-4">{expandedContent}</div>
-      ) : null}
+      <div
+        className={cn(
+          'grid transition-all duration-300 ease-in-out',
+          expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        )}
+      >
+        <div className="overflow-hidden">
+          {expandedContent ? (
+            <div className="px-4 pb-4">{expandedContent}</div>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

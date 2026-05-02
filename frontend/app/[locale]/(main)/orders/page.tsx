@@ -23,6 +23,9 @@ import Container from '@/components/shared/Container';
 import AccountSidebar from '@/components/shared/AccountSidebar';
 import { cn } from '@/lib/utils';
 import type { ApiResponse, Pagination } from '@/types/api';
+import type { RefundRequest } from '@/types/models';
+import StatusPill, { type StatusTone } from '@/components/shared/StatusPill';
+import { useAuthStore } from '@/stores/authStore';
 
 interface OrderListItem {
   id: number;
@@ -58,13 +61,24 @@ const statusStyles: Record<StatusKey, string> = {
   refunded:   'bg-[#ece5e0] text-[#56423d]',
 };
 
+const STATUS_TONE: Record<RefundRequest['status'], StatusTone> = {
+  open: 'pending',
+  admin_review: 'info',
+  approved: 'success',
+  rejected: 'danger',
+};
+
+type Tab = 'orders' | 'refunds';
+
 export default function OrdersPage() {
   const t = useTranslations();
   const locale = useLocale();
   const [page, setPage] = useState(1);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>('orders');
+  const token = useAuthStore((s) => s.token);
 
-  const { data, isLoading } = useQuery({
+  const { data: ordersData, isLoading: ordersLoading } = useQuery({
     queryKey: ['orders', page],
     queryFn: async () => {
       const { data } = await api.get<OrdersResponse>(`/orders?page=${page}`);
@@ -72,8 +86,23 @@ export default function OrdersPage() {
     },
   });
 
-  const orders = data?.data ?? [];
-  const pagination = data?.meta?.pagination;
+  const { data: refundsData, isLoading: refundsLoading } = useQuery({
+    queryKey: ['refunds'],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<RefundRequest[]>>('/refunds');
+      return data.data;
+    },
+    enabled: !!token && tab === 'refunds',
+  });
+
+  const orders = ordersData?.data ?? [];
+  const pagination = ordersData?.meta?.pagination;
+  const refunds = refundsData ?? [];
+
+  const tabs: { key: Tab; label: string }[] = [
+    { key: 'orders', label: t('nav.orders') },
+    { key: 'refunds', label: t('nav.refunds') },
+  ];
 
   const fmt = (n: number | string) =>
     Number(n).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US');
@@ -104,41 +133,91 @@ export default function OrdersPage() {
             </p>
           </header>
 
-          {isLoading ? (
-            <div className="flex flex-col gap-4">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-44 animate-pulse rounded-lg bg-[#fbf2ee]/60"
-                />
-              ))}
+            {/* Tabs */}
+            <div
+              role="tablist"
+              className="mb-8 flex items-center gap-8 border-b border-[rgba(221,192,185,0.4)]"
+            >
+              {tabs.map(({ key, label }) => {
+                const isActive = tab === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setTab(key)}
+                    className={cn(
+                      'relative shrink-0 pb-3 text-[13px] font-bold uppercase tracking-[0.14em] transition-colors',
+                      isActive ? 'text-primary' : 'text-ink-muted hover:text-ink',
+                    )}
+                  >
+                    {label}
+                    {isActive ? (
+                      <span
+                        aria-hidden
+                        className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary"
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
-          ) : orders.length === 0 ? (
-            <EmptyOrders t={t} />
-          ) : (
-            <div className="flex flex-col gap-5">
-              {orders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  locale={locale}
-                  fmt={fmt}
-                  t={t}
-                  copied={copiedId === order.id}
-                  onCopy={() => handleCopy(order)}
-                />
-              ))}
 
-              {pagination && pagination.last_page > 1 ? (
-                <Pagination
-                  current={pagination.current_page}
-                  total={pagination.last_page}
-                  onChange={setPage}
-                />
-              ) : null}
-            </div>
-          )}
-        </main>
+            {tab === 'orders' ? (
+              ordersLoading ? (
+                <div className="flex flex-col gap-4">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="h-44 animate-pulse rounded-lg bg-[#fbf2ee]/60"
+                    />
+                  ))}
+                </div>
+              ) : orders.length === 0 ? (
+                <EmptyOrders t={t} />
+              ) : (
+                <div className="flex flex-col gap-5">
+                  {orders.map((order) => (
+                    <OrderCard
+                      key={order.id}
+                      order={order}
+                      locale={locale}
+                      fmt={fmt}
+                      t={t}
+                      copied={copiedId === order.id}
+                      onCopy={() => handleCopy(order)}
+                    />
+                  ))}
+
+                  {pagination && pagination.last_page > 1 ? (
+                    <Pagination
+                      current={pagination.current_page}
+                      total={pagination.last_page}
+                      onChange={setPage}
+                    />
+                  ) : null}
+                </div>
+              )
+            ) : refundsLoading ? (
+              <div className="flex flex-col gap-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-24 animate-pulse rounded-lg bg-[#fbf2ee]/60"
+                  />
+                ))}
+              </div>
+            ) : refunds.length === 0 ? (
+              <EmptyRefunds t={t} />
+            ) : (
+              <div className="flex flex-col gap-3">
+                {refunds.map((refund) => (
+                  <RefundCard key={refund.id} refund={refund} locale={locale} t={t} />
+                ))}
+              </div>
+            )}
+          </main>
       </div>
     </Container>
   );
@@ -454,3 +533,59 @@ function Pagination({
     </nav>
   );
 }
+
+function RefundCard({
+  refund,
+  locale,
+  t,
+}: {
+  refund: RefundRequest;
+  locale: string;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const dateFmt = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+
+  return (
+    <article className="flex flex-col gap-3 rounded-lg border border-[rgba(221,192,185,0.3)] bg-white p-5 shadow-card sm:flex-row sm:items-start sm:justify-between transition-shadow hover:shadow-card-hover">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="font-(family-name:--font-display) text-base font-bold text-ink">
+            {refund.order
+              ? `${t('refunds.orderLabel')} #${refund.order.order_number ?? refund.order.id}`
+              : `${t('refunds.commissionLabel')} #${refund.commission?.id ?? ''}`}
+          </h3>
+          <StatusPill tone={STATUS_TONE[refund.status]}>
+            {t(`refunds.${refund.status}`)}
+          </StatusPill>
+        </div>
+        <p className="text-[12.5px] text-ink-muted">
+          {t(`refunds.${refund.reason_category}`)} ·{' '}
+          {dateFmt.format(new Date(refund.created_at))}
+        </p>
+        {refund.admin_note ? (
+          <p className="mt-2 rounded-md bg-[#fbf2ee] px-3 py-2 text-[12px] italic text-ink border border-[rgba(221,192,185,0.4)]">
+            {refund.admin_note}
+          </p>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+function EmptyRefunds({ t }: { t: ReturnType<typeof useTranslations> }) {
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-lg border border-[rgba(221,192,185,0.3)] bg-white px-6 py-16 text-center shadow-card">
+      <div className="flex size-14 items-center justify-center rounded-full bg-[#fbf2ee] text-primary">
+        <Receipt className="size-6" strokeWidth={1.5} />
+      </div>
+      <h3 className="font-(family-name:--font-display) text-xl font-bold text-ink">
+        {t('refunds.noRefunds')}
+      </h3>
+    </div>
+  );
+}
+
