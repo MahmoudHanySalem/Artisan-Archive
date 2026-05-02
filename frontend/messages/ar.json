@@ -42,7 +42,7 @@
     "pinterest": "بنترست",
     "brand": "الأرشيف الحرفي",
     "brandTagline": "نصنع روابط تراثية جميلة بين الحرفيين وجامعي القطع عبر البحر المتوسط.",
-    "copyright": "© {year} HandMadeHub. جميع الحقوق محفوظة.",
+    "copyright": "© {year} الأرشيف الحرفي. جميع الحقوق محفوظة.",
     "madeIn": "صُنع بحب في القاهرة"
   },
   "common": {
@@ -255,7 +255,9 @@
     "continueShopping": "مواصلة التسوق",
     "orderSummary": "ملخص الطلب",
     "shippingCourier": "الشحن (توصيل مختار)",
-    "artisanCommission": "عمولة الحرفي",
+    "estimatedShipping": "الشحن التقديري",
+    "selectGovernorate": "اختر محافظتك",
+    "deliveryEstimate": "التوصيل خلال {min}-{max} أيام عمل",
     "vatIncluded": "شاملة ضريبة القيمة المضافة",
     "authenticityGuaranteed": "ضمان الأصالة — كل قطعة موثقة من كبار منسقينا.",
     "free": "مجاني",
@@ -547,7 +549,7 @@
   "chatbot": {
     "title": "المساعد الذكي",
     "placeholder": "اسألني عن أي شيء...",
-    "greeting": "مرحباً! أنا مساعدك الذكي في Handmade Hub. كيف يمكنني مساعدتك؟"
+    "greeting": "مرحباً! أنا مساعدك الذكي في Artisan. كيف يمكنني مساعدتك؟"
   },
   "artist": {
     "dashboard": "لوحة تحكم الفنان",

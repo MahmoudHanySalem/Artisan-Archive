@@ -129,7 +129,7 @@ export default function Footer() {
                 <YoutubeIcon className="size-4" />
               </a>
               <a
-                href="mailto:hello@handmadehub.eg"
+                href="mailto:hello@artisan.eg"
                 aria-label="Email"
                 className="inline-flex size-9 items-center justify-center rounded-full bg-white/5 text-[#d9c9c2] transition hover:bg-white/10 hover:text-white"
               >

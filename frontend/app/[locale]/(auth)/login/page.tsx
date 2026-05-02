@@ -52,14 +52,13 @@ export default function LoginPage() {
     }
   };
 
-  const googleLoginUrl = `${process.env.NEXT_PUBLIC_API_URL?.replace(
-    '/api/v1',
-    ''
-  )}/auth/google/redirect`;
+  const apiBase =
+    process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1';
+  const googleLoginUrl = `${apiBase.replace('/api/v1', '')}/auth/google/redirect`;
 
   return (
     <AuthCard>
-      <AuthHeading title={t('auth.login')} subtitle="HandMadeHub" />
+      <AuthHeading title={t('auth.login')} subtitle="Artisan" />
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
