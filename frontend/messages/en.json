@@ -902,7 +902,8 @@
     "deleted": "Address deleted.",
     "saved": "Address saved.",
     "deleteConfirm": "Delete this address?",
-    "empty": "No saved addresses yet."
+    "empty": "No saved addresses yet.",
+    "selectGovernorate": "Select your governorate"
   },
   "payments": {
     "title": "Payment Methods",

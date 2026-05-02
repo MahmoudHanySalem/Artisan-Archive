@@ -170,13 +170,19 @@ class ArtistProfileController extends ApiController
         }
 
         return [
-            'id'         => $artist->id,
-            'name'       => $artist->name,
-            'username'   => $artist->username,
-            'bio'        => $artist->bio,
-            'governorate'=> $artist->governorate,
-            'avatar'     => $artist->avatar ? ImageHelper::url($artist->avatar) : null,
-            'profile'    => $profileData,
+            'id'                => $artist->id,
+            'name'              => $artist->name,
+            'username'          => $artist->username,
+            'email'             => $artist->email,
+            'role'              => $artist->role,
+            'bio'               => $artist->bio,
+            'governorate'       => $artist->governorate,
+            'phone'             => $artist->phone,
+            'avatar'            => $artist->avatar ? ImageHelper::url($artist->avatar) : null,
+            'is_active'         => $artist->is_active,
+            'email_verified_at' => $artist->email_verified_at,
+            'created_at'        => $artist->created_at,
+            'profile'           => $profileData,
             'products'   => $artist->relationLoaded('products')
                 ? $artist->products->map(fn ($p) => [
                     'id'             => $p->id,

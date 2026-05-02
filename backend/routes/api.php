@@ -60,6 +60,7 @@ Route::get('buyers/{username}', [BuyerProfileController::class, 'show']);
 Route::get('services', [ArtistServiceController::class, 'index']);
 Route::get('services/{service}', [ArtistServiceController::class, 'show']);
 Route::get('shipping/rates', [ShippingController::class, 'rates']);
+Route::get('search', \App\Http\Controllers\Api\V1\SearchController::class);
 
 // ── Release 2 (public reads) ──────────────────────────────────────────────
 Route::get('feed', [PostController::class, 'feed']);

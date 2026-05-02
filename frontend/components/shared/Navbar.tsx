@@ -5,7 +5,6 @@ import {
   ShoppingBag,
   Bell,
   Menu as MenuIcon,
-  Search,
   User,
   LogOut,
   Package,
@@ -43,6 +42,7 @@ import { useCartStore } from '@/stores/cartStore';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
+import SearchDropdown from '@/components/shared/SearchDropdown';
 
 type NavItem = { href: string; label: string };
 
@@ -57,7 +57,6 @@ export default function Navbar() {
   const { logout } = useAuth();
 
   const [mobileOpen, setMobileOpen] = React.useState(false);
-  const [searchTerm, setSearchTerm] = React.useState('');
 
   const isActive = React.useCallback(
     (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href)),
@@ -90,13 +89,6 @@ export default function Navbar() {
     router.replace(pathname, { locale: locale === 'ar' ? 'en' : 'ar' });
   };
 
-  const onSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchTerm.trim();
-    if (!q) return;
-    router.push(`/products?q=${encodeURIComponent(q)}`);
-    setMobileOpen(false);
-  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-[6px]">
@@ -106,7 +98,7 @@ export default function Navbar() {
           href="/"
           className="shrink-0 font-(family-name:--font-display) text-lg font-extrabold uppercase tracking-[0.02em] text-primary sm:text-2xl"
         >
-          HandMadeHub
+          Artisan
         </Link>
 
         {/* Desktop nav */}
@@ -136,20 +128,7 @@ export default function Navbar() {
         {/* Right cluster */}
         <div className="flex items-center gap-2 sm:gap-3">
           {/* Desktop search */}
-          <form
-            onSubmit={onSearchSubmit}
-            className="hidden lg:flex h-10 w-64 items-center gap-2 rounded-lg bg-input-fill px-3 text-sm text-ink transition focus-within:ring-2 focus-within:ring-primary/30"
-          >
-            <Search className="size-4 text-ink-muted" strokeWidth={1.75} />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={t('nav.search')}
-              className="w-full bg-transparent text-sm outline-none placeholder:text-ink-muted/80"
-              aria-label={t('common.search')}
-            />
-          </form>
+          <SearchDropdown className="hidden lg:block w-64" />
 
           {/* Locale toggle */}
           <button
@@ -277,7 +256,7 @@ export default function Navbar() {
                   ) : null}
 
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => go('/profile?tab=security')}>
+                  <DropdownMenuItem onClick={() => go('/profile?tab=personal')}>
                     <Settings className="size-4" strokeWidth={1.75} />
                     {t('nav.settings')}
                   </DropdownMenuItem>
@@ -332,19 +311,9 @@ export default function Navbar() {
                 </Link>
               </div>
 
-              <form
-                onSubmit={onSearchSubmit}
-                className="mx-6 mt-6 flex h-11 items-center gap-2 rounded-lg bg-input-fill px-3"
-              >
-                <Search className="size-4 text-ink-muted" strokeWidth={1.75} />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder={t('nav.search')}
-                  className="w-full bg-transparent text-sm outline-none placeholder:text-ink-muted/80"
-                />
-              </form>
+              <div className="mx-6 mt-6">
+                <SearchDropdown />
+              </div>
 
               <nav className="mt-4 flex flex-col gap-1 px-4 py-2">
                 {topLinks.map((l) => {
