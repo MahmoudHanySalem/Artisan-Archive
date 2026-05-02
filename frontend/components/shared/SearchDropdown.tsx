@@ -58,7 +58,7 @@ export default function SearchDropdown({ className }: { className?: string }) {
   const [loading, setLoading] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const wrapperRef = React.useRef<HTMLDivElement>(null);
-  const debounceRef = React.useRef<ReturnType<typeof setTimeout>>();
+  const debounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fmt = (n: number) =>
     n.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US');
