@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { useTranslations, useLocale } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
@@ -312,7 +312,9 @@ function PersonalInfoSection() {
       return data.data;
     },
     onSuccess: (u) => {
-      setUser(u);
+      if (user) {
+        setUser({ ...user, ...u, role: user.role } as User);
+      }
       queryClient.invalidateQueries({ queryKey: ['profile'] });
       queryClient.invalidateQueries({ queryKey: ['artist-profile-own'] });
       setAvatarPreview(null);
@@ -1119,11 +1121,29 @@ function AddressesSection() {
             </div>
             <div className="flex flex-col gap-1.5">
               <CapsLabel>{t('addresses.governorate')}</CapsLabel>
-              <input
-                type="text"
-                className={whiteInputClass}
-                placeholder="Cairo Governorate"
-                {...form.register('governorate', { required: true })}
+              <Controller
+                name="governorate"
+                control={form.control}
+                rules={{ required: true }}
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                  >
+                    <SelectTrigger className="!h-12 w-full rounded-md border border-[rgba(221,192,185,0.5)] bg-white text-[14px] text-ink">
+                      <SelectValue
+                        placeholder={t('addresses.selectGovernorate')}
+                      />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-60">
+                      {GOVERNORATES.map((g) => (
+                        <SelectItem key={g} value={g}>
+                          {g}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               />
             </div>
           </div>
