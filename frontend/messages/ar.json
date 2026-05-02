@@ -1,6 +1,6 @@
 {
   "home": {
-    "heroEyebrow": "تأسست في القاهرة",
+    "heroEyebrow": "تأسست في الاسكندرية",
     "heroTitle": "تراثٌ",
     "heroTitleAccent": "يدوي.",
     "heroSubtitle": "اكتشف روح الحرف اليدوية المصرية. من النسيج المقدس إلى تقنيات الخزف المعاصرة، مختارةٌ مباشرةً من يد الحرفي إلى بيتك.",
@@ -177,7 +177,8 @@
     "verifySuccess": "تم التحقق من البريد! يمكنك الآن تسجيل الدخول.",
     "verifyExpired": "انتهت صلاحية رابط التحقق. يرجى إعادة الإرسال.",
     "verifyInvalid": "رابط التحقق غير صالح.",
-    "emailUnverified": "يرجى التحقق من بريدك الإلكتروني قبل تسجيل الدخول."
+    "emailUnverified": "يرجى التحقق من بريدك الإلكتروني قبل تسجيل الدخول.",
+    "acceptTerms": "أوافق على "
   },
   "products": {
     "title": "المنتجات",
@@ -212,7 +213,7 @@
     "reviewSuccess": "تم إضافة مراجعتك بنجاح",
     "anonymous": "مجهول",
     "shippingInfo": "الشحن والتوصيل",
-    "shippingCalculatedAtCheckout": "تكلفة الشحن تُحسب عند الدفع بناءً على محافظتك",
+    "shippingCalculatedAtCheckout": "بناءً على محافظتك",
     "noResultsDesc": "جرّب تعديل الفلاتر أو كلمات البحث للعثور على ما تبحث عنه.",
     "heritageCraft": "حرفة تراثية",
     "limitedEditionPill": "إصدار محدود",
@@ -320,7 +321,7 @@
     "paypalRedirectNotice": "بعد الضغط على «ادفع عبر PayPal» سيتم تحويلك إلى موقع PayPal الآمن لإتمام الشراء.",
     "payWithPaypal": "ادفع عبر PayPal",
     "termsAgreement": "بتأكيد طلبك فأنت توافق على",
-    "termsOfCraftsmanship": "شروط الحرفية",
+    "termsOfCraftsmanship": "شروط الاستخدام والخصوصية",
     "resultSuccessTitle": "تم الدفع. تأكيد الطلب.",
     "resultSuccessBody": "شكراً لشرائك. دعمك يحافظ على تراث الحرفية الراقية. نحن نجهّز قطعتك للرحلة.",
     "resultProcessingTitle": "جارٍ معالجة الدفع",
