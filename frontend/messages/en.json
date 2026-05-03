@@ -85,6 +85,7 @@
     "refunds": "My Refunds",
     "myProducts": "My Products",
     "myServices": "My Services",
+    "myPosts": "My Posts",
     "services": "Services",
     "favorites": "Favorites",
     "addresses": "Saved Addresses",
@@ -651,6 +652,7 @@
     "comingSoon": "Coming Soon",
     "waitlist": "Waitlist",
     "loadMoreArtworks": "Load More Artworks",
+    "loadMorePosts": "Load More Posts",
     "viewAllServices": "View All Services",
     "noProducts": "No products yet",
     "noServices": "No services yet",
@@ -789,10 +791,13 @@
     "emptyProductsBody": "Tap the heart on any product to save it for later.",
     "emptyServicesTitle": "No saved services yet",
     "emptyServicesBody": "Tap the heart on any service to save it for later.",
+    "emptyPostsTitle": "No saved posts yet",
+    "emptyPostsBody": "Tap the bookmark on any post to save it for later.",
     "savedFavorites": "Saved Favorites",
     "curatorialSubtitle": "Curate your personal collection of artisanal products and skilled craftspeople.",
     "productsTab": "Products",
-    "servicesTab": "Services"
+    "servicesTab": "Services",
+    "postsTab": "Posts"
   },
   "buyerProfile": {
     "title": "Profile",
@@ -924,5 +929,119 @@
     "empty": "No saved payment methods yet.",
     "setAsDefault": "Set as Default",
     "paypalEmail": "PAYPAL EMAIL"
+  },
+  "posts": {
+    "new": {
+      "title": "Create a New Post",
+      "subtitle": "Share your creative journey, a finished masterpiece, or a tutorial with your community.",
+      "mediaLabel": "Media",
+      "mediaPrompt": "Drag and drop images or videos here",
+      "mediaHint": "Support for JPG, PNG, MP4 (Max 100MB)",
+      "browseFiles": "Browse Files",
+      "storytellingLabel": "Storytelling",
+      "storytellingPlaceholder": "Share the inspiration behind this piece...",
+      "hashtagsLabel": "Hashtags",
+      "hashtagsPlaceholder": "#NileClay #HandmadeHeritage",
+      "hashtagsHint": "Add relevant tags to increase discoverability.",
+      "storeItemLabel": "Link to Store Item",
+      "storeItemPlaceholder": "Search your products to tag...",
+      "storeItemHint": "Make your post shoppable by linking it to a product in your marketplace.",
+      "saveDraft": "Save Draft",
+      "publishPost": "Publish Post"
+    },
+    "edit": {
+      "title": "Edit Post",
+      "subtitle": "Refine your storytelling and update the details of your artisan update.",
+      "mediaLabel": "Media",
+      "mediaPrompt": "Drag and drop images or videos here",
+      "mediaHint": "Support for JPG, PNG, MP4 (Max 100MB)",
+      "browseFiles": "Browse Files",
+      "storytellingLabel": "Storytelling",
+      "storytellingPlaceholder": "Share the inspiration behind this piece...",
+      "hashtagsLabel": "Hashtags",
+      "hashtagsPlaceholder": "#NileClay #HandmadeHeritage",
+      "hashtagsHint": "Add relevant tags to increase discoverability.",
+      "storeItemLabel": "Link to Store Item",
+      "storeItemPlaceholder": "Search your products to tag...",
+      "storeItemHint": "Make your post shoppable by linking it to a product in your marketplace.",
+      "deletePost": "Delete Post",
+      "saveAsDraft": "Save as Draft",
+      "saveChanges": "Save Changes"
+    },
+    "published": {
+      "title": "Post Published!",
+      "body": "Your artisan update has been shared with the community.",
+      "viewPost": "View Post",
+      "returnDashboard": "Return to Dashboard"
+    },
+    "deleteConfirm": {
+      "title": "Delete Post?",
+      "body": "Are you sure you want to delete this post? This action cannot be undone.",
+      "cancel": "Cancel",
+      "confirm": "Delete Post"
+    },
+    "deleted": {
+      "title": "Post Deleted",
+      "body": "Your artisan update has been permanently removed from the archive."
+    }
+  },
+  "feed": {
+    "filterAll": "All",
+    "filterFinished": "Finished",
+    "filterInProgress": "In-Progress",
+    "filterLearn": "Learn",
+    "badgeInProgress": "In-Progress",
+    "badgeFinished": "Finished",
+    "badgeLearn": "Tutorial",
+    "menuFollow": "Follow Artist",
+    "menuShare": "Share Post",
+    "menuCopyLink": "Copy Link",
+    "menuReport": "Report",
+    "curatedTitle": "Curated Artisans",
+    "trendingTitle": "Trending in the Archive",
+    "follow": "Follow",
+    "exploreDirectory": "Explore Directory",
+    "report": {
+      "title": "Report Post",
+      "description": "Please select the primary reason for reporting this post. Your report will be reviewed anonymously by our curatorial team.",
+      "reasons": {
+        "inappropriate": "Inappropriate Content",
+        "spam": "Spam or Commercial",
+        "harassment": "Harassment or Abuse",
+        "ip_violation": "Intellectual Property Violation"
+      },
+      "cancel": "Cancel",
+      "submit": "Submit Report"
+    },
+    "reportSent": {
+      "title": "Report Sent",
+      "body": "Thank you for helping us maintain the integrity of our community. Our curatorial team will review your report shortly.",
+      "back": "Back to Feed"
+    }
+  },
+  "postDetail": {
+    "follow": "Follow",
+    "following": "Following",
+    "verified": "Verified",
+    "save": "SAVE",
+    "share": "SHARE",
+    "discussions": "Curator Discussions ({count})",
+    "addDiscussion": "Add to the discussion...",
+    "post": "Post",
+    "reply": "Reply",
+    "featured": "Featured in this post",
+    "viewCollection": "View Artist's Full Collection"
+  },
+  "myPosts": {
+    "title": "My Posts",
+    "subtitle": "Curate your journey and process.",
+    "createNew": "+ Create New Post",
+    "tabAll": "All Posts",
+    "tabPublished": "Published",
+    "tabDrafts": "Drafts",
+    "statusPublished": "Published",
+    "statusDraft": "Draft",
+    "emptyTitle": "No posts here yet",
+    "emptyBody": "Once you publish or save a draft it will appear in this view."
   }
 }

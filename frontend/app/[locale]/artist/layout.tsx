@@ -10,7 +10,11 @@ const STUDIO_PREFIXES = [
   '/artist/wallet',
   '/artist/products',
   '/artist/services',
+  '/artist/posts',
 ];
+
+// form pages render full-width without the studio sidebar
+const FORM_PATTERNS: RegExp[] = [/\/new$/, /\/[^/]+\/edit$/];
 
 export default function ArtistLayout({
   children,
@@ -18,7 +22,9 @@ export default function ArtistLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isStudio = STUDIO_PREFIXES.some((p) => pathname.startsWith(p));
+  const isStudio =
+    STUDIO_PREFIXES.some((p) => pathname.startsWith(p)) &&
+    !FORM_PATTERNS.some((re) => re.test(pathname));
 
   return (
     <>

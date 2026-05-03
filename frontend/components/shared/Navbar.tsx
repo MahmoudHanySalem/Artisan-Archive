@@ -66,7 +66,7 @@ export default function Navbar() {
 
   const topLinks: NavItem[] = React.useMemo(() => {
     const base: NavItem[] = [
-      { href: '/', label: t('nav.discover') },
+      { href: '/feed', label: t('nav.discover') },
       { href: '/products', label: t('nav.marketplace') },
       { href: '/services', label: t('nav.services') },
     ];

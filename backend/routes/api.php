@@ -27,6 +27,9 @@ use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\BuyerProfileController;
 use App\Http\Controllers\Api\V1\AddressController;
 use App\Http\Controllers\Api\V1\PaymentMethodController;
+use App\Http\Controllers\Api\V1\PostController;
+use App\Http\Controllers\Api\V1\PostCommentController;
+use App\Http\Controllers\Api\V1\FollowController;
 
 /*
 |--------------------------------------------------------------------------
@@ -57,6 +60,13 @@ Route::get('buyers/{username}', [BuyerProfileController::class, 'show']);
 Route::get('services', [ArtistServiceController::class, 'index']);
 Route::get('services/{service}', [ArtistServiceController::class, 'show']);
 Route::get('shipping/rates', [ShippingController::class, 'rates']);
+
+// ── Release 2 (public reads) ──────────────────────────────────────────────
+Route::get('feed', [PostController::class, 'feed']);
+Route::get('posts/{post}', [PostController::class, 'show']);
+Route::get('posts/{post}/comments', [PostCommentController::class, 'index']);
+Route::get('curated-artists', [PostController::class, 'curatedArtists']);
+Route::get('trending-hashtags', [PostController::class, 'trendingHashtags']);
 
 // ── Authenticated routes ───────────────────────────────────────────────────
 Route::middleware('auth:sanctum')->group(function () {
@@ -172,6 +182,26 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('services/{service}', [ArtistServiceController::class, 'destroy']);
     Route::post('services/{service}/images', [ArtistServiceController::class, 'uploadImages']);
     Route::delete('services/{service}/images/{path}', [ArtistServiceController::class, 'deleteImage']);
+
+    // Release 2 — Posts (artist-owned write actions + interactions)
+    Route::get('artist/posts', [PostController::class, 'artistPosts']);
+    Route::get('artist/posts/stats', [PostController::class, 'artistPostsStats']);
+    Route::post('posts', [PostController::class, 'store']);
+    Route::put('posts/{post}', [PostController::class, 'update']);
+    Route::post('posts/{post}', [PostController::class, 'update']); // multipart fallback
+    Route::delete('posts/{post}', [PostController::class, 'destroy']);
+
+    // Likes
+    Route::post('posts/{post}/like', [PostController::class, 'like']);
+    Route::delete('posts/{post}/like', [PostController::class, 'unlike']);
+
+    // Comments
+    Route::post('posts/{post}/comments', [PostCommentController::class, 'store']);
+    Route::delete('posts/{post}/comments/{comment}', [PostCommentController::class, 'destroy']);
+
+    // Follows
+    Route::post('artists/{username}/follow', [FollowController::class, 'follow']);
+    Route::delete('artists/{username}/follow', [FollowController::class, 'unfollow']);
 });
 
 // ── Stripe webhook (no auth — uses signature verification) ──────────────────
@@ -181,25 +211,6 @@ Route::post('payments/stripe/webhook', [PaymentController::class, 'stripeWebhook
 Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
     Route::put('refunds/{refund}/respond', [RefundController::class, 'adminRespond']);
     Route::put('withdrawals/{withdrawal}/respond', [WalletController::class, 'adminRespondWithdrawal']);
-});
-
-/*
-|--------------------------------------------------------------------------
-| Release 2 — STUBBED (Social Feed)
-|--------------------------------------------------------------------------
-*/
-Route::middleware('auth:sanctum')->group(function () {
-    Route::get('feed', [StubController::class, 'stub']);
-    Route::post('posts', [StubController::class, 'stub']);
-    Route::get('posts/{post}', [StubController::class, 'stub']);
-    Route::put('posts/{post}', [StubController::class, 'stub']);
-    Route::delete('posts/{post}', [StubController::class, 'stub']);
-    Route::post('posts/{post}/like', [StubController::class, 'stub']);
-    Route::delete('posts/{post}/like', [StubController::class, 'stub']);
-    Route::get('posts/{post}/comments', [StubController::class, 'stub']);
-    Route::post('posts/{post}/comments', [StubController::class, 'stub']);
-    Route::post('artists/{username}/follow', [StubController::class, 'stub']);
-    Route::delete('artists/{username}/follow', [StubController::class, 'stub']);
 });
 
 /*

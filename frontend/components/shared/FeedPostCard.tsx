@@ -1,0 +1,315 @@
+'use client';
+
+import * as React from 'react';
+import { useTranslations } from 'next-intl';
+import {
+  Bookmark,
+  Copy,
+  Flag,
+  Heart,
+  MessageCircle,
+  MoreHorizontal,
+  Play,
+  Share2,
+  UserPlus,
+} from 'lucide-react';
+
+import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useToggleLike, type PostDTO } from '@/hooks/usePosts';
+
+export type FeedPost = PostDTO;
+export type FeedPostBadge = NonNullable<PostDTO['badge']>;
+
+export function FeedPostCard({
+  post,
+  onReport,
+  compact = false,
+}: {
+  post: PostDTO;
+  onReport?: () => void;
+  /** Smaller card variant for grids (favorites / artist profile) */
+  compact?: boolean;
+}) {
+  const t = useTranslations('feed');
+  const [liked, setLiked] = React.useState(post.liked);
+  const [likes, setLikes] = React.useState(post.likes);
+  const [bookmarked, setBookmarked] = React.useState(false);
+  const toggleLike = useToggleLike(post.id);
+
+  React.useEffect(() => {
+    setLiked(post.liked);
+    setLikes(post.likes);
+  }, [post.liked, post.likes]);
+
+  const handleLike = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const next = !liked;
+    setLiked(next);
+    setLikes((n) => Math.max(0, n + (next ? 1 : -1)));
+    toggleLike.mutate(next, {
+      onError: () => {
+        // rollback
+        setLiked(!next);
+        setLikes((n) => Math.max(0, n + (next ? -1 : 1)));
+      },
+    });
+  };
+
+  const artistName = post.artist?.name ?? '—';
+  const artistRole = post.artist?.role ?? '';
+  const artistAvatar = post.artist?.avatar ?? '/images/artist-profile/profile.png';
+
+  return (
+    <article className="group relative overflow-hidden rounded-2xl border border-[rgba(221,192,185,0.4)] bg-white shadow-[0_1px_2px_rgba(30,27,25,0.04)] transition-shadow hover:shadow-[0_4px_18px_rgba(30,27,25,0.08)]">
+      {/* Click-through overlay — sits behind interactive children -- */}
+      <Link
+        href={`/posts/${post.id}`}
+        aria-label={post.caption.slice(0, 60)}
+        className="absolute inset-0 z-0"
+      />
+
+      {/* Header ------------------------------------------------- */}
+      <div
+        className={cn(
+          'relative z-10 flex items-start justify-between',
+          compact ? 'px-4 pt-4' : 'px-6 pt-5',
+        )}
+      >
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={artistAvatar}
+            alt={artistName}
+            className={cn(
+              'rounded-full object-cover',
+              compact ? 'size-9' : 'size-11',
+            )}
+          />
+          <div className="flex flex-col">
+            <span
+              className={cn(
+                'font-(family-name:--font-display) font-bold text-ink',
+                compact ? 'text-[13.5px]' : 'text-[15px]',
+              )}
+            >
+              {artistName}
+            </span>
+            <span
+              className={cn(
+                'font-semibold text-primary',
+                compact ? 'text-[11.5px]' : 'text-[12.5px]',
+              )}
+            >
+              {artistRole}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {post.badge ? <Badge kind={post.badge} /> : null}
+          {onReport ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label="post options"
+                    className="inline-flex size-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-[#fbf2ee] hover:text-ink"
+                  />
+                }
+              >
+                <MoreHorizontal className="size-5" strokeWidth={1.75} />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={6} className="w-44">
+                <DropdownMenuItem>
+                  <UserPlus className="size-4" strokeWidth={1.75} />
+                  {t('menuFollow')}
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Share2 className="size-4" strokeWidth={1.75} />
+                  {t('menuShare')}
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Copy className="size-4" strokeWidth={1.75} />
+                  {t('menuCopyLink')}
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onClick={onReport}>
+                  <Flag className="size-4" strokeWidth={1.75} />
+                  {t('menuReport')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Caption ----------------------------------------------- */}
+      <p
+        className={cn(
+          'pointer-events-none relative leading-relaxed text-ink',
+          compact ? 'px-4 pt-2 pb-3 text-[13px]' : 'px-6 pt-3 pb-4 text-[14px]',
+        )}
+      >
+        {post.caption}
+      </p>
+
+      {/* Media -------------------------------------------------- */}
+      {post.media_url ? (
+        <div
+          className={cn(
+            'pointer-events-none relative overflow-hidden rounded-lg bg-[#fbf2ee]',
+            compact ? 'mx-3' : 'mx-5',
+          )}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={post.media_url}
+            alt=""
+            className="aspect-[4/3] w-full object-cover"
+          />
+          {post.mediaType === 'video' ? (
+            <button
+              type="button"
+              aria-label="play video"
+              onClick={(e) => e.stopPropagation()}
+              className={cn(
+                'pointer-events-auto absolute left-1/2 top-1/2 inline-flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-ink shadow-[0_4px_18px_rgba(0,0,0,0.18)] transition-transform hover:scale-105',
+                compact ? 'size-12' : 'size-16',
+              )}
+            >
+              <Play
+                className={cn('fill-current', compact ? 'size-5' : 'size-6')}
+                strokeWidth={1.5}
+              />
+            </button>
+          ) : null}
+
+          {post.product ? <ProductOverlay product={post.product} /> : null}
+        </div>
+      ) : null}
+
+      {/* Actions ----------------------------------------------- */}
+      <div
+        className={cn(
+          'relative z-10 flex items-center justify-between',
+          compact ? 'px-4 py-3' : 'px-6 py-4',
+        )}
+      >
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={handleLike}
+            className="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-primary"
+            aria-pressed={liked}
+            disabled={toggleLike.isPending}
+          >
+            <Heart
+              className={cn(
+                'size-5 transition-colors',
+                liked ? 'fill-primary text-primary' : '',
+              )}
+              strokeWidth={1.75}
+            />
+            <span className="text-[13px] font-semibold text-ink">
+              {formatCount(likes)}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
+          >
+            <MessageCircle className="size-5" strokeWidth={1.75} />
+            <span className="text-[13px] font-semibold text-ink">
+              {post.comments}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setBookmarked((s) => !s);
+            }}
+            className="text-ink-muted transition-colors hover:text-ink"
+            aria-pressed={bookmarked}
+            aria-label="save post"
+          >
+            <Bookmark
+              className={cn('size-5', bookmarked ? 'fill-ink text-ink' : '')}
+              strokeWidth={1.75}
+            />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={(e) => e.stopPropagation()}
+          className="text-ink-muted transition-colors hover:text-ink"
+          aria-label="share post"
+        >
+          <Share2 className="size-5" strokeWidth={1.75} />
+        </button>
+      </div>
+    </article>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+function ProductOverlay({
+  product,
+}: {
+  product: NonNullable<PostDTO['product']>;
+}) {
+  return (
+    <div className="absolute bottom-3 start-3 flex items-center gap-3 rounded-lg bg-white/95 p-2 pe-4 shadow-[0_4px_14px_rgba(30,27,25,0.12)] backdrop-blur-sm">
+      {product.thumb ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={product.thumb}
+          alt=""
+          className="size-10 rounded-md object-cover"
+        />
+      ) : (
+        <div className="size-10 rounded-md bg-[#fbf2ee]" />
+      )}
+      <div className="flex flex-col">
+        <span className="text-[12.5px] font-bold text-ink">
+          {product.title}
+        </span>
+        <span className="text-[11px] font-semibold text-primary">
+          {product.status}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Badge({ kind }: { kind: FeedPostBadge }) {
+  const t = useTranslations('feed');
+  const label =
+    kind === 'in_progress'
+      ? t('badgeInProgress')
+      : kind === 'finished'
+        ? t('badgeFinished')
+        : t('badgeLearn');
+  return (
+    <span className="rounded-full bg-[#fff5e8] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#b5731a]">
+      {label}
+    </span>
+  );
+}
+
+function formatCount(n: number) {
+  if (n >= 1000) {
+    return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+  }
+  return String(n);
+}

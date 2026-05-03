@@ -12,8 +12,13 @@ class DatabaseSeeder extends Seeder
             PlatformSettingsSeeder::class,
             CategorySeeder::class,
             AdminUserSeeder::class,
-            DemoDataSeeder::class,
-            ShippingRateSeeder::class,
+            UserSeeder::class,
+            CatalogSeeder::class,
+            TransactionSeeder::class,
+            CommissionSeeder::class,
+            DisputeSeeder::class,
+            NotificationSeeder::class,
+            PostsSeeder::class,
         ]);
     }
 }

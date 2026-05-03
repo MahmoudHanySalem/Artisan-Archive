@@ -15,6 +15,7 @@ import {
 import { Link } from '@/i18n/navigation';
 import Container from '@/components/shared/Container';
 import AccountSidebar from '@/components/shared/AccountSidebar';
+import { FeedPostCard, type FeedPost } from '@/components/shared/FeedPostCard';
 import { useFavorites, useToggleFavorite } from '@/hooks/useFavorites';
 import { useCart } from '@/hooks/useCart';
 import { useAuthStore } from '@/stores/authStore';
@@ -22,7 +23,44 @@ import { cn } from '@/lib/utils';
 import type { Product, ArtistService } from '@/types/models';
 import type { ApiError } from '@/types/api';
 
-type Tab = 'products' | 'services';
+type Tab = 'products' | 'services' | 'posts';
+
+const FAVORITE_POSTS: FeedPost[] = [
+  {
+    id: 1,
+    artist: {
+      name: 'Youssef Amin',
+      role: 'Master Woodcrafter • Cairo',
+      avatar: '/images/artist-profile/profile.png',
+    },
+    caption:
+      'The final polish reveals the true character of the walnut. Each grain tells a story of the soil it grew in. This console piece is almost ready for the marketplace.',
+    media: '/images/marketplace/product 1.png',
+    mediaType: 'image',
+    product: {
+      title: 'Atlas Walnut Console',
+      status: 'Available Soon',
+      thumb: '/images/artist-profile/product-1.png',
+    },
+    likes: 1200,
+    comments: 48,
+  },
+  {
+    id: 2,
+    artist: {
+      name: 'Amira Hassan',
+      role: 'Ceramic Alchemist • Aswan',
+      avatar: '/images/artist-profile/profile.png',
+    },
+    caption:
+      'Experimenting with a new blend of Aswan clay and local river sand for extra texture. The throwing process feels entirely different today.',
+    media: '/images/home/pottery-ceramics.png',
+    mediaType: 'video',
+    likes: 856,
+    comments: 12,
+    liked: true,
+  },
+];
 
 export default function FavoritesPage() {
   return (
@@ -51,6 +89,11 @@ function FavoritesInner() {
       key: 'services',
       label: t('favorites.servicesTab'),
       count: services.length,
+    },
+    {
+      key: 'posts',
+      label: t('favorites.postsTab'),
+      count: FAVORITE_POSTS.length,
     },
   ];
 
@@ -118,12 +161,22 @@ function FavoritesInner() {
                   ))}
                 </div>
               )
-            ) : services.length === 0 ? (
-              <EmptyState text={t('favorites.emptyServicesBody')} />
+            ) : tab === 'services' ? (
+              services.length === 0 ? (
+                <EmptyState text={t('favorites.emptyServicesBody')} />
+              ) : (
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {services.map((s) => (
+                    <FavServiceCard key={s.id} service={s} locale={locale} />
+                  ))}
+                </div>
+              )
+            ) : FAVORITE_POSTS.length === 0 ? (
+              <EmptyState text={t('favorites.emptyPostsBody')} />
             ) : (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {services.map((s) => (
-                  <FavServiceCard key={s.id} service={s} locale={locale} />
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                {FAVORITE_POSTS.map((p) => (
+                  <FeedPostCard key={p.id} post={p} compact />
                 ))}
               </div>
             )}

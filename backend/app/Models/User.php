@@ -118,4 +118,19 @@ class User extends Authenticatable implements FilamentUser
     {
         return $this->hasMany(AppNotification::class);
     }
+
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class, 'artist_id');
+    }
+
+    public function followers(): HasMany
+    {
+        return $this->hasMany(Follow::class, 'following_id');
+    }
+
+    public function following(): HasMany
+    {
+        return $this->hasMany(Follow::class, 'follower_id');
+    }
 }

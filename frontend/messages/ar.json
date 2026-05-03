@@ -85,6 +85,7 @@
     "refunds": "طلبات الاسترداد",
     "myProducts": "منتجاتي",
     "myServices": "خدماتي",
+    "myPosts": "منشوراتي",
     "services": "الخدمات",
     "favorites": "المفضلة",
     "addresses": "العناوين المحفوظة",
@@ -651,6 +652,7 @@
     "comingSoon": "قريباً",
     "waitlist": "قائمة انتظار",
     "loadMoreArtworks": "تحميل المزيد من الأعمال",
+    "loadMorePosts": "تحميل المزيد من المنشورات",
     "viewAllServices": "عرض كل الخدمات",
     "noProducts": "لا توجد منتجات بعد",
     "noServices": "لا توجد خدمات بعد",
@@ -789,10 +791,13 @@
     "emptyProductsBody": "اضغط على القلب لحفظ أي منتج للوقت لاحقاً.",
     "emptyServicesTitle": "لا توجد خدمات محفوظة بعد",
     "emptyServicesBody": "اضغط على القلب لحفظ أي خدمة للوقت لاحقاً.",
+    "emptyPostsTitle": "لا توجد منشورات محفوظة بعد",
+    "emptyPostsBody": "اضغط على إشارة الحفظ لحفظ أي منشور للوقت لاحقاً.",
     "savedFavorites": "المفضلة المحفوظة",
     "curatorialSubtitle": "نسّق مجموعتك الشخصية من المنتجات الحرفية والحرفيين المميَّزين.",
     "productsTab": "المنتجات",
-    "servicesTab": "الخدمات"
+    "servicesTab": "الخدمات",
+    "postsTab": "المنشورات"
   },
   "buyerProfile": {
     "title": "الملف الشخصي",
@@ -924,5 +929,119 @@
     "empty": "لا توجد طرق دفع محفوظة بعد.",
     "setAsDefault": "تعيين كافتراضية",
     "paypalEmail": "بريد PayPal"
+  },
+  "posts": {
+    "new": {
+      "title": "إنشاء منشور جديد",
+      "subtitle": "شارك رحلتك الإبداعية، عملاً مكتملاً، أو درساً تعليمياً مع مجتمعك.",
+      "mediaLabel": "الوسائط",
+      "mediaPrompt": "اسحب وأفلت الصور أو الفيديوهات هنا",
+      "mediaHint": "يدعم JPG وPNG وMP4 (حتى 100 ميجابايت)",
+      "browseFiles": "تصفح الملفات",
+      "storytellingLabel": "السرد",
+      "storytellingPlaceholder": "شارك الإلهام وراء هذه القطعة...",
+      "hashtagsLabel": "الوسوم",
+      "hashtagsPlaceholder": "#طين_النيل #تراث_يدوي",
+      "hashtagsHint": "أضف وسوماً ذات صلة لزيادة فرص الاكتشاف.",
+      "storeItemLabel": "ربط بعنصر من المتجر",
+      "storeItemPlaceholder": "ابحث في منتجاتك للوسم...",
+      "storeItemHint": "اجعل منشورك قابلاً للشراء بربطه بمنتج في متجرك.",
+      "saveDraft": "حفظ كمسودة",
+      "publishPost": "نشر المنشور"
+    },
+    "edit": {
+      "title": "تعديل المنشور",
+      "subtitle": "حسّن سردك وحدّث تفاصيل آخر تحديث لعملك الحرفي.",
+      "mediaLabel": "الوسائط",
+      "mediaPrompt": "اسحب وأفلت الصور أو الفيديوهات هنا",
+      "mediaHint": "يدعم JPG وPNG وMP4 (حتى 100 ميجابايت)",
+      "browseFiles": "تصفح الملفات",
+      "storytellingLabel": "السرد",
+      "storytellingPlaceholder": "شارك الإلهام وراء هذه القطعة...",
+      "hashtagsLabel": "الوسوم",
+      "hashtagsPlaceholder": "#طين_النيل #تراث_يدوي",
+      "hashtagsHint": "أضف وسوماً ذات صلة لزيادة فرص الاكتشاف.",
+      "storeItemLabel": "ربط بعنصر من المتجر",
+      "storeItemPlaceholder": "ابحث في منتجاتك للوسم...",
+      "storeItemHint": "اجعل منشورك قابلاً للشراء بربطه بمنتج في متجرك.",
+      "deletePost": "حذف المنشور",
+      "saveAsDraft": "حفظ كمسودة",
+      "saveChanges": "حفظ التغييرات"
+    },
+    "published": {
+      "title": "تم نشر المنشور!",
+      "body": "تمت مشاركة تحديثك الحرفي مع المجتمع.",
+      "viewPost": "عرض المنشور",
+      "returnDashboard": "العودة إلى لوحة التحكم"
+    },
+    "deleteConfirm": {
+      "title": "حذف المنشور؟",
+      "body": "هل أنت متأكد من حذف هذا المنشور؟ لا يمكن التراجع عن هذا الإجراء.",
+      "cancel": "إلغاء",
+      "confirm": "حذف المنشور"
+    },
+    "deleted": {
+      "title": "تم حذف المنشور",
+      "body": "تمت إزالة تحديثك الحرفي نهائياً من الأرشيف."
+    }
+  },
+  "feed": {
+    "filterAll": "الكل",
+    "filterFinished": "مكتمل",
+    "filterInProgress": "قيد التنفيذ",
+    "filterLearn": "تعلّم",
+    "badgeInProgress": "قيد التنفيذ",
+    "badgeFinished": "مكتمل",
+    "badgeLearn": "درس",
+    "menuFollow": "متابعة الفنان",
+    "menuShare": "مشاركة المنشور",
+    "menuCopyLink": "نسخ الرابط",
+    "menuReport": "إبلاغ",
+    "curatedTitle": "حرفيون مختارون",
+    "trendingTitle": "الأكثر رواجاً في الأرشيف",
+    "follow": "متابعة",
+    "exploreDirectory": "استكشف الدليل",
+    "report": {
+      "title": "الإبلاغ عن المنشور",
+      "description": "يرجى اختيار السبب الرئيسي للإبلاغ عن هذا المنشور. ستراجع فريقنا التنسيقي البلاغ بسرية تامة.",
+      "reasons": {
+        "inappropriate": "محتوى غير لائق",
+        "spam": "مزعج أو إعلاني",
+        "harassment": "تحرّش أو إساءة",
+        "ip_violation": "انتهاك ملكية فكرية"
+      },
+      "cancel": "إلغاء",
+      "submit": "إرسال البلاغ"
+    },
+    "reportSent": {
+      "title": "تم إرسال البلاغ",
+      "body": "شكراً لمساعدتك في الحفاظ على نزاهة مجتمعنا. سيراجع فريقنا التنسيقي بلاغك قريباً.",
+      "back": "العودة إلى المعرض"
+    }
+  },
+  "postDetail": {
+    "follow": "متابعة",
+    "following": "تتم المتابعة",
+    "verified": "موثّق",
+    "save": "حفظ",
+    "share": "مشاركة",
+    "discussions": "نقاشات القيّمين ({count})",
+    "addDiscussion": "أضف إلى النقاش...",
+    "post": "نشر",
+    "reply": "ردّ",
+    "featured": "مميّز في هذا المنشور",
+    "viewCollection": "عرض كل أعمال الفنان"
+  },
+  "myPosts": {
+    "title": "منشوراتي",
+    "subtitle": "نسّق رحلتك ومسيرة عملك.",
+    "createNew": "+ إنشاء منشور جديد",
+    "tabAll": "كل المنشورات",
+    "tabPublished": "المنشور",
+    "tabDrafts": "المسودات",
+    "statusPublished": "منشور",
+    "statusDraft": "مسودة",
+    "emptyTitle": "لا توجد منشورات هنا بعد",
+    "emptyBody": "بمجرد نشر منشور أو حفظ مسودة سيظهر في هذه الصفحة."
   }
 }

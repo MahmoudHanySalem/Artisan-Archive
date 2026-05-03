@@ -19,6 +19,8 @@ import {
 import { Link } from '@/i18n/navigation';
 import api from '@/lib/axios';
 import { cn } from '@/lib/utils';
+import { FeedPostCard } from '@/components/shared/FeedPostCard';
+import { useArtistFeed } from '@/hooks/usePosts';
 import type { ApiResponse } from '@/types/api';
 
 type Tab = 'products' | 'services' | 'posts' | 'courses';
@@ -89,6 +91,7 @@ interface PublicProfile {
 
 const PAGE_PRODUCTS = 4;
 const PAGE_SERVICES = 4;
+const PAGE_POSTS = 4;
 
 export default function ArtistPublicProfilePage({
   params,
@@ -101,6 +104,7 @@ export default function ArtistPublicProfilePage({
   const [tab, setTab] = React.useState<Tab>('products');
   const [productsShown, setProductsShown] = React.useState(PAGE_PRODUCTS);
   const [servicesShown, setServicesShown] = React.useState(PAGE_SERVICES);
+  const [postsShown, setPostsShown] = React.useState(PAGE_POSTS);
 
   const { data: artist, isLoading } = useQuery({
     queryKey: ['artist-public', username],
@@ -111,6 +115,8 @@ export default function ArtistPublicProfilePage({
       return data.data;
     },
   });
+
+  const { data: artistPosts } = useArtistFeed(artist?.id);
 
   const handleShare = async () => {
     try {
@@ -161,8 +167,7 @@ export default function ArtistPublicProfilePage({
     {
       key: 'posts',
       label: t('artistPublic.postsTab'),
-      count: null,
-      pill: t('artistPublic.comingSoon'),
+      count: artistPosts?.length ?? 0,
     },
     {
       key: 'courses',
@@ -423,7 +428,30 @@ export default function ArtistPublicProfilePage({
             )
           ) : null}
 
-          {tab === 'posts' ? <EmptyTab text={t('artistPublic.postsPlaceholder')} /> : null}
+          {tab === 'posts' ? (
+            !artistPosts || artistPosts.length === 0 ? (
+              <EmptyTab text={t('artistPublic.postsPlaceholder')} />
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  {artistPosts.slice(0, postsShown).map((p) => (
+                    <FeedPostCard key={p.id} post={p} compact />
+                  ))}
+                </div>
+                {artistPosts.length > postsShown ? (
+                  <div className="flex justify-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setPostsShown((n) => n + PAGE_POSTS)}
+                      className="inline-flex h-10 items-center rounded-full border border-[rgba(221,192,185,0.6)] bg-white px-5 text-[12px] font-semibold text-ink transition-colors hover:border-primary hover:text-primary"
+                    >
+                      {t('artistPublic.loadMorePosts')}
+                    </button>
+                  </div>
+                ) : null}
+              </>
+            )
+          ) : null}
           {tab === 'courses' ? <EmptyTab text={t('artistPublic.coursesPlaceholder')} /> : null}
         </main>
       </div>
