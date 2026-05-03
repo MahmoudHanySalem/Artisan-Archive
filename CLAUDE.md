@@ -1,13 +1,12 @@
 # Graduation Project — CLAUDE.md
 
 > I (Claude) maintain this file and update it freely across sessions to keep context accurate.
-> Last updated: 2026-04-25
+> Last updated: 2026-04-09
 
 ---
 
 ## Project Summary
 
-**Name:** The Artisanal Archive (full — used in logo, landing hero, legal). Short name **Artisan** used inside the app, browser tab, mobile header, and emails.
 **Platform:** Hybrid e-commerce + freelance + social + courses platform for handmade products in Egypt.
 **University:** Alexandria University, Faculty of Science.
 **Context:** Graduation project. Claude is building the entire platform.

@@ -106,7 +106,7 @@ export default function Navbar() {
           href="/"
           className="shrink-0 font-(family-name:--font-display) text-lg font-extrabold uppercase tracking-[0.02em] text-primary sm:text-2xl"
         >
-          The Artisanal Archive
+          HandMadeHub
         </Link>
 
         {/* Desktop nav */}
@@ -328,7 +328,7 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className="font-(family-name:--font-display) text-xl font-extrabold uppercase text-primary"
                 >
-                  Artisan
+                  HandMadeHub
                 </Link>
               </div>
 

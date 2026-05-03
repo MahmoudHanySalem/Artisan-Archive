@@ -11,11 +11,11 @@ class AdminUserSeeder extends Seeder
     public function run(): void
     {
         User::updateOrCreate(
-            ['email' => 'admin@artisan.local'],
+            ['email' => 'admin@handmadehub.local'],
             [
                 'name'              => 'Admin',
                 'username'          => 'admin',
-                'email'             => 'admin@artisan.local',
+                'email'             => 'admin@handmadehub.local',
                 'password'          => Hash::make('Admin@12345'),
                 'role'              => 'admin',
                 'email_verified_at' => now(),

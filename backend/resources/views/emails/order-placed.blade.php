@@ -14,7 +14,7 @@ We'll notify you once the seller updates your order status.
 View Order
 </x-mail::button>
 
-Thank you for shopping on Artisan!
+Thank you for shopping on Handmade Hub!
 
 {{ config('app.name') }}
 </x-mail::message>

@@ -42,7 +42,7 @@
     "pinterest": "Pinterest",
     "brand": "The Artisanal Archive",
     "brandTagline": "Creating beautiful heritage connections between makers and collectors across the Mediterranean.",
-    "copyright": "© {year} The Artisanal Archive. All rights reserved.",
+    "copyright": "© {year} HandMadeHub. All rights reserved.",
     "madeIn": "Handcrafted in Cairo"
   },
   "common": {
@@ -255,9 +255,7 @@
     "continueShopping": "Continue Shopping",
     "orderSummary": "Order Summary",
     "shippingCourier": "Shipping (Curated Courier)",
-    "estimatedShipping": "Estimated Shipping",
-    "selectGovernorate": "Select your governorate",
-    "deliveryEstimate": "Delivery in {min}-{max} business days",
+    "artisanCommission": "Artisan Commission",
     "vatIncluded": "VAT INCLUDED",
     "authenticityGuaranteed": "Authenticity Guaranteed — Each piece is verified by our master curators.",
     "free": "Free",
@@ -549,7 +547,7 @@
   "chatbot": {
     "title": "AI Assistant",
     "placeholder": "Ask me anything...",
-    "greeting": "Hello! I'm your Artisan assistant. How can I help you?"
+    "greeting": "Hello! I'm your Handmade Hub assistant. How can I help you?"
   },
   "artist": {
     "dashboard": "Artist Dashboard",

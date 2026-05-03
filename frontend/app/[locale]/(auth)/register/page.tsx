@@ -62,7 +62,7 @@ export default function RegisterPage() {
 
   return (
     <AuthCard>
-      <AuthHeading title={t('auth.register')} subtitle="Artisan" />
+      <AuthHeading title={t('auth.register')} subtitle="HandMadeHub" />
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">

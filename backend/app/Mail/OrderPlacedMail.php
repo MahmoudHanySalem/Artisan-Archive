@@ -22,7 +22,7 @@ class OrderPlacedMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Order Placed — ' . ($this->data['order_number'] ?? 'Artisan'),
+            subject: 'Order Placed — ' . ($this->data['order_number'] ?? 'Handmade Hub'),
         );
     }
 
