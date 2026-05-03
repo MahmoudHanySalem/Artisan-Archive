@@ -113,6 +113,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('commissions', [CommissionController::class, 'store']);
     Route::get('commissions/{commission}', [CommissionController::class, 'show']);
     Route::post('commissions/{commission}/respond', [CommissionController::class, 'respond']);
+    Route::post('commissions/{commission}/pay', [CommissionController::class, 'pay']);
     Route::post('commissions/{commission}/deliver', [CommissionController::class, 'deliver']);
     Route::post('commissions/{commission}/confirm-delivery', [CommissionController::class, 'confirmDelivery']);
     Route::post('commissions/{commission}/request-revision', [CommissionController::class, 'requestRevision']);

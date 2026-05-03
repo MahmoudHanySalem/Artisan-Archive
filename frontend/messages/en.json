@@ -405,7 +405,8 @@
     "status": "Status",
     "pending": "Pending",
     "negotiating": "Negotiating",
-    "accepted": "Accepted",
+    "in_progress": "Awaiting Payment",
+    "accepted": "Accepted & Paid",
     "declined": "Declined",
     "completed": "Completed",
     "delivered": "Delivered",
@@ -429,7 +430,10 @@
     "workSent": "Work sent successfully",
     "replySent": "Reply sent",
     "agreedPrice": "Agreed Price",
-    "revisions": "Revisions: {count}"
+    "revisions": "Revisions: {count}",
+    "paymentTitle": "Secure Payment & Shipping",
+    "provideShipping": "Provide your shipping details and choose a payment method to start the commission.",
+    "payAndConfirm": "Pay & Confirm Request"
   },
   "services": {
     "title": "Services",

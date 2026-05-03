@@ -14,6 +14,7 @@ class CommissionNegotiation extends Model
         'price_offer',
         'deadline_offer',
         'message',
+        'attachments',
     ];
 
     protected function casts(): array
@@ -21,6 +22,7 @@ class CommissionNegotiation extends Model
         return [
             'price_offer'    => 'decimal:2',
             'deadline_offer' => 'date',
+            'attachments'    => 'array',
         ];
     }
 

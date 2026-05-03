@@ -24,7 +24,7 @@ interface FormData {
   description: string;
   budget_min: string;
   budget_max: string;
-  deadline?: string;
+  deadline: string;
 }
 
 export default function NewCommissionPage() {
@@ -186,8 +186,13 @@ export default function NewCommissionPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label variant="caps">{t('commissions.deadline')}</Label>
-              <Input type="date" {...register('deadline')} />
+              <Label variant="caps">{t('commissions.deadline')} *</Label>
+              <Input type="date" {...register('deadline', { required: true })} />
+              {errors.deadline ? (
+                <p className="text-xs text-destructive">
+                  {t('common.required')}
+                </p>
+              ) : null}
             </div>
 
             <Button
