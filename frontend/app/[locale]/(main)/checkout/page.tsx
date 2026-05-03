@@ -353,29 +353,16 @@ function CheckoutForm() {
 
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-ink">
+                    {t('checkout.addNewAddress')}
+                  </span>
                   {selectedAddressId != null ? (
                     <button
                       type="button"
                       onClick={clearSavedAddress}
-                      className="text-sm font-bold text-primary transition-colors hover:text-[#7a3220]"
-                    >
-                      + {t('checkout.addNewAddress')}
-                    </button>
-                  ) : (
-                    <span className="text-sm font-bold text-ink">
-                      {t('checkout.addNewAddress')}
-                    </span>
-                  )}
-                  {selectedAddressId == null && savedAddresses.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const def = savedAddresses.find((a) => a.is_default) ?? savedAddresses[0];
-                        pickSavedAddress(def);
-                      }}
                       className="text-[12px] font-semibold text-ink-muted transition-colors hover:text-primary"
                     >
-                      {t('common.cancel', { fallback: 'Cancel' })}
+                      {t('checkout.changeMethod')}
                     </button>
                   ) : null}
                 </div>
@@ -383,13 +370,8 @@ function CheckoutForm() {
                 <form
                   id="checkout-form"
                   onSubmit={handleSubmit(onSubmit)}
-                  className={cn(
-                    'grid transition-all duration-300',
-                    selectedAddressId == null ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
-                  )}
+                  className="flex flex-col gap-4"
                 >
-                  <div className="overflow-hidden">
-                    <div className="flex flex-col gap-4 pb-2 pt-1">
                   <Field
                     label={t('checkout.fullName')}
                     error={errors.name && t('common.required')}
@@ -433,9 +415,9 @@ function CheckoutForm() {
                       hint={
                         selectedRate
                           ? t('checkout.deliveryEstimate', {
-                            min: selectedRate.delivery_days_min,
-                            max: selectedRate.delivery_days_max,
-                          })
+                              min: selectedRate.delivery_days_min,
+                              max: selectedRate.delivery_days_max,
+                            })
                           : undefined
                       }
                     >
@@ -484,8 +466,6 @@ function CheckoutForm() {
                       })}
                     />
                   </Field>
-                    </div>
-                  </div>
                 </form>
               </div>
             </section>
@@ -523,12 +503,12 @@ function CheckoutForm() {
                     <p className="text-[12px] text-ink-muted">
                       {activeSavedCard.type === 'card'
                         ? t('checkout.usingSavedCard', {
-                          brand: activeSavedCard.brand ?? 'Card',
-                          last4: activeSavedCard.last4 ?? '••••',
-                        })
+                            brand: activeSavedCard.brand ?? 'Card',
+                            last4: activeSavedCard.last4 ?? '••••',
+                          })
                         : t('checkout.usingSavedPaypal', {
-                          email: activeSavedCard.paypal_email ?? '',
-                        })}
+                            email: activeSavedCard.paypal_email ?? '',
+                          })}
                     </p>
                   ) : null}
                 </div>

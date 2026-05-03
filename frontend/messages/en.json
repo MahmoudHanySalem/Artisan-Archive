@@ -1,6 +1,6 @@
 {
   "home": {
-    "heroEyebrow": "Established in Alexandria",
+    "heroEyebrow": "Established in Cairo",
     "heroTitle": "Handmade",
     "heroTitleAccent": "Heritage.",
     "heroSubtitle": "Discover the soul of Egyptian craftsmanship. From sacred loom to timeless techniques in contemporary ceramic artistry, curated directly from the artisan's hands to your home.",
@@ -176,8 +176,7 @@
     "verifySuccess": "Email verified! You can now log in.",
     "verifyExpired": "Verification link has expired. Please resend.",
     "verifyInvalid": "Invalid verification link.",
-    "emailUnverified": "Please verify your email before logging in.",
-    "acceptTerms": "I accept the "
+    "emailUnverified": "Please verify your email before logging in."
   },
   "products": {
     "title": "Products",
@@ -212,7 +211,7 @@
     "reviewSuccess": "Review submitted successfully",
     "anonymous": "Anonymous",
     "shippingInfo": "Shipping & Delivery",
-    "shippingCalculatedAtCheckout": "based on your governorate",
+    "shippingCalculatedAtCheckout": "Shipping cost is calculated at checkout based on your governorate",
     "noResultsDesc": "Try adjusting filters or search terms to find what you're looking for.",
     "heritageCraft": "Heritage Craft",
     "limitedEditionPill": "Limited Edition",
@@ -322,7 +321,7 @@
     "paypalRedirectNotice": "After clicking \"Pay with PayPal\", you will be redirected to PayPal's secure site to complete your purchase safely.",
     "payWithPaypal": "Pay with PayPal",
     "termsAgreement": "By placing your order, you agree to our",
-    "termsOfCraftsmanship": "Terms of Use & Privacy",
+    "termsOfCraftsmanship": "TERMS OF CRAFTSMANSHIP",
     "resultSuccessTitle": "Payment Success. Order Confirmed.",
     "resultSuccessBody": "Thank you for your purchase. Your support sustains the heritage of fine craftsmanship. We are preparing your artisanal piece for its journey.",
     "resultProcessingTitle": "Processing Payment",

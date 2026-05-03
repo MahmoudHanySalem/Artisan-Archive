@@ -103,14 +103,8 @@ export default function ChatPage() {
     enabled: !!activeId,
   });
 
-  // Open-or-create a direct chat when arriving via ?with=<username> or open existing via ?c=<id>
+  // Open-or-create a direct chat when arriving via ?with=<username>
   useEffect(() => {
-    const c = searchParams.get('c');
-    if (c) {
-      setActiveId(Number(c));
-      return;
-    }
-    
     const withUsername = searchParams.get('with');
     if (!withUsername || !user) return;
     api

@@ -296,7 +296,7 @@ export default function ServiceDetailPage({
               </Link>
               {service.artist ? (
                 <Link
-                  href={`/chat?with=${service.artist.username}`}
+                  href={`/chat?artist=${service.artist_id}`}
                   className={cn(
                     buttonVariants({ variant: 'outline', size: 'lg' }),
                     'flex-1 justify-center'

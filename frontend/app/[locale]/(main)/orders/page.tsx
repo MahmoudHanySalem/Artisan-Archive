@@ -15,7 +15,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  Receipt,
 } from 'lucide-react';
 
 import { Link } from '@/i18n/navigation';

@@ -60,6 +60,8 @@ export interface Product {
   title: string;
   description?: string;
   price: number;
+  shipping_cost: number;
+  delivery_days?: number;
   stock: number;
   status: ProductStatus;
   average_rating: number;

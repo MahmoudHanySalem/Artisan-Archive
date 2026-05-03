@@ -143,7 +143,9 @@ export default function ProductDetailPage({
   const priceFmt = product.price.toLocaleString(
     locale === 'ar' ? 'ar-EG' : 'en-US'
   );
-
+  const shippingFmt = (product.shipping_cost ?? 0).toLocaleString(
+    locale === 'ar' ? 'ar-EG' : 'en-US'
+  );
   const ratingFmt = product.average_rating.toLocaleString(
     locale === 'ar' ? 'ar-EG' : 'en-US',
     { minimumFractionDigits: 1, maximumFractionDigits: 1 }
@@ -360,7 +362,9 @@ export default function ProductDetailPage({
                     {t('products.deliveryCost')}
                   </span>
                   <span className="text-sm font-bold text-ink">
-                    {t('products.shippingCalculatedAtCheckout', { fallback: 'Calculated at checkout' })}
+                    {product.shipping_cost && product.shipping_cost > 0
+                      ? `${shippingFmt} ${t('common.currency')}`
+                      : t('products.free')}
                   </span>
                 </div>
               </div>
@@ -374,7 +378,7 @@ export default function ProductDetailPage({
                   </span>
                   <span className="text-sm font-bold text-ink">
                     {t('products.businessDays', {
-                      count: '3-7',
+                      count: product.delivery_days ?? 5,
                     })}
                   </span>
                 </div>
