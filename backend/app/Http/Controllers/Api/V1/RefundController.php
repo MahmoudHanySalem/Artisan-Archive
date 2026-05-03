@@ -63,11 +63,6 @@ class RefundController extends ApiController
             $order->update(['status' => 'refund_requested']);
         }
 
-        if (! empty($data['commission_id'])) {
-            $commission = \App\Models\CommissionRequest::findOrFail($data['commission_id']);
-            $commission->update(['status' => 'disputed']);
-        }
-
         $refund = RefundRequest::create([
             'buyer_id'        => $user->id,
             'order_id'        => $data['order_id'] ?? null,
@@ -105,7 +100,7 @@ class RefundController extends ApiController
         if ($data['status'] === 'approved') {
             $this->processApprovedRefund($refund);
         } else {
-            // Release held funds to artist for orders
+            // Release held funds to artist
             if ($refund->order) {
                 foreach ($refund->order->items as $item) {
                     $artistWallet = \App\Models\Wallet::where('artist_id', $item->artist_id)->first();
@@ -121,20 +116,6 @@ class RefundController extends ApiController
                 }
                 $refund->order->update(['status' => 'delivered']);
             }
-            // Release held funds to artist for commissions
-            if ($refund->commission && $refund->commission->agreed_price) {
-                $artistWallet = \App\Models\Wallet::where('artist_id', $refund->commission->artist_id)->first();
-                if ($artistWallet) {
-                    $this->walletService->release(
-                        $artistWallet,
-                        $refund->commission->agreed_price,
-                        \App\Models\RefundRequest::class,
-                        $refund->id,
-                        "Dispute resolved in Artist's favor — funds released"
-                    );
-                }
-                $refund->commission->update(['status' => 'completed']);
-            }
         }
 
         $refund->update([
@@ -146,17 +127,12 @@ class RefundController extends ApiController
         // Notify buyer via in-app + email
         $buyer = User::find($refund->buyer_id);
         if ($buyer) {
-            $isCommission = $refund->commission_id !== null;
-            $statusLabel = $data['status'];
-            if ($isCommission) {
-                $statusLabel = $data['status'] === 'approved' ? 'Resolved in Your Favor' : 'Resolved in Artist\'s Favor';
-            }
             $this->notificationService->sendWithEmail(
                 $buyer,
                 'refund_update',
                 [
-                    'title'      => $isCommission ? 'Dispute ' . $statusLabel : 'Refund ' . ucfirst($data['status']),
-                    'body'       => $isCommission ? "Your commission dispute has been {$statusLabel}." : "Your refund request has been {$data['status']}.",
+                    'title'      => 'Refund ' . ucfirst($data['status']),
+                    'body'       => "Your refund request has been {$data['status']}.",
                     'refund_id'  => $refund->id,
                     'status'     => $data['status'],
                     'admin_note' => $data['admin_note'] ?? null,

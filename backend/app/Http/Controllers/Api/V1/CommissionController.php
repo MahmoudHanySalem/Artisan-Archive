@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Helpers\ImageHelper;
 use App\Http\Requests\Commission\OpenDisputeRequest;
-use App\Http\Requests\Commission\PayCommissionRequest;
 use App\Http\Requests\Commission\RespondCommissionRequest;
 use App\Http\Requests\Commission\StoreCommissionRequest;
 use App\Models\CommissionNegotiation;
@@ -123,64 +122,19 @@ class CommissionController extends ApiController
         $data = $request->validated();
 
         $statusMap = [
-            'accept'       => 'in_progress', // Awaiting payment
+            'accept'       => 'accepted',
             'decline'      => 'declined',
             'counter_offer'=> 'negotiating',
         ];
 
-        if ($data['action'] === 'accept') {
-            $lastNegotiation = $commission->negotiations()
-                ->where('type', '!=', 'system')
-                ->latest('id')
-                ->first();
-                
-            $lastSenderId = $lastNegotiation ? $lastNegotiation->sender_id : $commission->buyer_id;
-            
-            if ((int)$lastSenderId === (int)$user->id) {
-                return $this->error('You cannot accept your own offer.', 422);
-            }
-        }
-
         $commission->update(['status' => $statusMap[$data['action']]]);
 
-        if ($data['action'] === 'accept') {
-            // Find the last offer from the OTHER party
-            $lastOffer = $commission->negotiations()
-                ->where('sender_id', '!=', $user->id)
-                ->where(function($q) {
-                    $q->whereNotNull('price_offer')->orWhereNotNull('deadline_offer');
-                })
-                ->latest()
-                ->first();
-
-            // If no counter offer (or missing fields in counter), fall back to initial commission values
-            $agreedPrice = ($lastOffer && $lastOffer->price_offer) ? $lastOffer->price_offer : ($commission->budget_max ?? $commission->budget_min);
-            $agreedDeadline = ($lastOffer && $lastOffer->deadline_offer) ? $lastOffer->deadline_offer : $commission->deadline;
-
-            if ($agreedPrice) {
-                $commission->update(['agreed_price' => $agreedPrice]);
-                $data['price_offer'] = $agreedPrice; // Store in the 'accept' row too
-            }
-            if ($agreedDeadline) {
-                $commission->update(['deadline' => $agreedDeadline]);
-                $data['deadline_offer'] = $agreedDeadline; // Store in the 'accept' row too
-            }
+        if ($data['action'] === 'accept' && $commission->budget_max) {
+            $commission->update(['agreed_price' => $commission->budget_max]);
         }
 
-        $defaultMessages = [
-            'accept'        => 'Offer accepted.',
-            'decline'       => 'Offer declined.',
-            'counter_offer' => 'Counter-offer proposed.',
-        ];
-
-        $message = $data['message'] ?? $defaultMessages[$data['action']] ?? null;
-
-        // Handle image uploads
-        $attachmentPaths = [];
-        if ($request->hasFile('attachments')) {
-            foreach ($request->file('attachments') as $file) {
-                $attachmentPaths[] = ImageHelper::store($file, 'commission-negotiations');
-            }
+        if ($data['action'] === 'accept' && ! empty($data['price_offer'])) {
+            $commission->update(['agreed_price' => $data['price_offer']]);
         }
 
         $commission->negotiations()->create([
@@ -188,18 +142,8 @@ class CommissionController extends ApiController
             'type'           => $data['action'],
             'price_offer'    => $data['price_offer'] ?? null,
             'deadline_offer' => $data['deadline_offer'] ?? null,
-            'message'        => $message,
-            'attachments'    => ! empty($attachmentPaths) ? $attachmentPaths : null,
+            'message'        => $data['message'] ?? null,
         ]);
-
-        if ($data['action'] === 'accept') {
-            // System message for pending payment (now created AFTER the accept record)
-            $commission->negotiations()->create([
-                'sender_id' => $user->id,
-                'type'      => 'system',
-                'message'   => 'Pending buyer address & payment confirmation',
-            ]);
-        }
 
         // Notify buyer of artist's response
         $buyer = User::find($commission->buyer_id);
@@ -218,47 +162,6 @@ class CommissionController extends ApiController
         }
 
         return $this->success($this->commissionResource($commission->fresh(['buyer', 'artist', 'negotiations.sender'])));
-    }
-
-    public function pay(PayCommissionRequest $request, CommissionRequest $commission): JsonResponse
-    {
-        if ($commission->status !== 'in_progress') {
-            return $this->error('Commission must be in awaiting payment status to pay.', 422);
-        }
-
-        $data = $request->validated();
-
-        $commission->update([
-            'payment_method'           => $data['payment_method'],
-            'shipping_address'         => $data['shipping_address'],
-            'stripe_payment_intent_id' => $data['stripe_payment_intent_id'] ?? null,
-            'paypal_order_id'          => $data['paypal_order_id'] ?? null,
-            'payment_status'           => $data['payment_method'] === 'cod' ? 'unpaid' : 'paid',
-            'status'                   => 'accepted',
-        ]);
-
-        // System message for payment confirmation
-        $commission->negotiations()->create([
-            'sender_id' => $request->user()->id,
-            'type'      => 'system',
-            'message'   => 'Address & payment confirmed',
-        ]);
-
-        // Place hold in artist's wallet
-        if ($commission->agreed_price > 0) {
-            $artistWallet = \App\Models\Wallet::where('artist_id', $commission->artist_id)->first();
-            if ($artistWallet) {
-                $this->walletService->hold(
-                    $artistWallet,
-                    $commission->agreed_price,
-                    CommissionRequest::class,
-                    $commission->id,
-                    "Payment held for commission #{$commission->id}"
-                );
-            }
-        }
-
-        return $this->success($this->commissionResource($commission->fresh()), 'Payment confirmed. Artist can now start working.');
     }
 
     public function deliver(Request $request, CommissionRequest $commission): JsonResponse
@@ -391,9 +294,6 @@ class CommissionController extends ApiController
             'title'         => $commission->title,
             'description'   => $commission->description,
             'status'        => $commission->status,
-            'payment_method'=> $commission->payment_method,
-            'payment_status'=> $commission->payment_status,
-            'shipping_address' => $commission->shipping_address,
             'budget_min'    => $commission->budget_min,
             'budget_max'    => $commission->budget_max,
             'agreed_price'  => $commission->agreed_price,
@@ -416,7 +316,6 @@ class CommissionController extends ApiController
                     'message'        => $n->message,
                     'price_offer'    => $n->price_offer,
                     'deadline_offer' => $n->deadline_offer,
-                    'attachments'    => collect($n->attachments ?? [])->map(fn ($p) => ImageHelper::url($p)),
                     'sender'         => $n->sender ? ['id' => $n->sender->id, 'name' => $n->sender->name] : null,
                     'created_at'     => $n->created_at,
                 ])

@@ -26,8 +26,6 @@ class CommissionRequest extends Model
         'deadline',
         'status',
         'payment_method',
-        'shipping_address',
-        'payment_status',
         'stripe_payment_intent_id',
         'paypal_order_id',
         'revision_count',
@@ -38,14 +36,13 @@ class CommissionRequest extends Model
     protected function casts(): array
     {
         return [
-            'ref_images'       => 'array',
-            'shipping_address' => 'array',
-            'budget_min'       => 'decimal:2',
-            'budget_max'       => 'decimal:2',
-            'agreed_price'     => 'decimal:2',
-            'deadline'         => 'date',
-            'delivered_at'     => 'datetime',
-            'completed_at'     => 'datetime',
+            'ref_images'    => 'array',
+            'budget_min'    => 'decimal:2',
+            'budget_max'    => 'decimal:2',
+            'agreed_price'  => 'decimal:2',
+            'deadline'      => 'date',
+            'delivered_at'  => 'datetime',
+            'completed_at'  => 'datetime',
         ];
     }
 

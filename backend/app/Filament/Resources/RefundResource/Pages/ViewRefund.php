@@ -21,12 +21,12 @@ class ViewRefund extends ViewRecord
     {
         return [
             Action::make('approve')
-                ->label(fn(): string => $this->record->commission_id ? 'Resolve in Buyer\'s Favor' : 'Approve Refund')
+                ->label('Approve Refund')
                 ->icon('heroicon-o-check-circle')
                 ->color('success')
                 ->requiresConfirmation()
-                ->modalHeading(fn(): string => $this->record->commission_id ? 'Resolve in Buyer\'s Favor' : 'Approve Refund')
-                ->modalDescription(fn(): string => $this->record->commission_id ? 'This will reverse the wallet hold for the commission and notify the buyer. This action cannot be undone.' : 'This will reverse wallet holds for all artists involved and notify the buyer. This action cannot be undone.')
+                ->modalHeading('Approve Refund')
+                ->modalDescription('This will reverse wallet holds for all artists involved and notify the buyer.')
                 ->form([
                     Textarea::make('admin_note')->label('Admin Note (optional)')->rows(3),
                 ])
@@ -58,10 +58,9 @@ class ViewRefund extends ViewRecord
                                 $this->record->commission->agreed_price,
                                 RefundRequest::class,
                                 $this->record->id,
-                                "Dispute resolved in Buyer's favor for commission: {$this->record->commission->title}"
+                                "Refund approved for commission: {$this->record->commission->title}"
                             );
                         }
-                        $this->record->commission->update(['status' => 'cancelled']);
                     }
 
                     $this->record->update([
@@ -74,10 +73,8 @@ class ViewRefund extends ViewRecord
                         $this->record->buyer,
                         'refund_approved',
                         [
-                            'title'     => $this->record->commission_id ? 'Dispute Resolved in Your Favor' : 'Refund Approved',
-                            'body'      => $this->record->commission_id 
-                                ? 'Your commission dispute has been resolved in your favor. The amount will be returned to your original payment method.' 
-                                : 'Your refund request has been approved. The amount will be returned to your original payment method.',
+                            'title'     => 'Refund Approved',
+                            'body'      => 'Your refund request has been approved.',
                             'refund_id' => $this->record->id,
                             'status'    => 'approved',
                         ],
@@ -90,12 +87,11 @@ class ViewRefund extends ViewRecord
                 ->visible(fn (): bool => in_array($this->record->status, ['open', 'admin_review'])),
 
             Action::make('reject')
-                ->label(fn(): string => $this->record->commission_id ? 'Resolve in Artist\'s Favor' : 'Reject Refund')
+                ->label('Reject Refund')
                 ->icon('heroicon-o-x-circle')
                 ->color('danger')
                 ->requiresConfirmation()
-                ->modalHeading(fn(): string => $this->record->commission_id ? 'Resolve in Artist\'s Favor' : 'Reject Refund')
-                ->modalDescription(fn(): string => $this->record->commission_id ? 'The buyer will be notified that their dispute was rejected, and funds will be released to the artist.' : 'The buyer will be notified that their refund request has been rejected.')
+                ->modalHeading('Reject Refund')
                 ->form([
                     Textarea::make('admin_note')->label('Reason for rejection')->rows(3)->required(),
                 ])
@@ -124,29 +120,12 @@ class ViewRefund extends ViewRecord
                         }
                     }
 
-                    if ($this->record->commission && $this->record->commission->agreed_price) {
-                        $walletService = app(WalletService::class);
-                        $wallet = Wallet::where('artist_id', $this->record->commission->artist_id)->first();
-                        if ($wallet && $wallet->pending_balance >= $this->record->commission->agreed_price) {
-                            $walletService->release(
-                                $wallet,
-                                $this->record->commission->agreed_price,
-                                RefundRequest::class,
-                                $this->record->id,
-                                "Dispute resolved in Artist's favor — releasing funds for commission: {$this->record->commission->title}"
-                            );
-                        }
-                        $this->record->commission->update(['status' => 'completed']);
-                    }
-
                     $notificationService->sendWithEmail(
                         $this->record->buyer,
                         'refund_rejected',
                         [
-                            'title'     => $this->record->commission_id ? 'Dispute Resolved in Artist\'s Favor' : 'Refund Request Rejected',
-                            'body'      => $this->record->commission_id 
-                                ? 'Your commission dispute has been resolved in the artist\'s favor. Reason: ' . $data['admin_note']
-                                : 'Your refund request has been rejected. Reason: ' . $data['admin_note'],
+                            'title'     => 'Refund Request Rejected',
+                            'body'      => 'Your refund request has been rejected. Reason: ' . $data['admin_note'],
                             'refund_id' => $this->record->id,
                             'status'    => 'rejected',
                         ],

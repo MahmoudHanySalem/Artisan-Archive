@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations, useLocale } from 'next-intl';
-import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Copy,
@@ -17,8 +16,6 @@ import {
   ChevronRight,
   Download,
   Receipt,
-  Palette,
-  Plus,
 } from 'lucide-react';
 
 import { Link } from '@/i18n/navigation';
@@ -27,10 +24,9 @@ import Container from '@/components/shared/Container';
 import AccountSidebar from '@/components/shared/AccountSidebar';
 import { cn } from '@/lib/utils';
 import type { ApiResponse, Pagination } from '@/types/api';
-import type { RefundRequest, CommissionRequest, CommissionStatus } from '@/types/models';
+import type { RefundRequest } from '@/types/models';
 import StatusPill, { type StatusTone } from '@/components/shared/StatusPill';
 import { useAuthStore } from '@/stores/authStore';
-import { buttonVariants } from '@/components/ui/button';
 
 interface OrderListItem {
   id: number;
@@ -66,38 +62,21 @@ const statusStyles: Record<StatusKey, string> = {
   refunded:   'bg-[#ece5e0] text-[#56423d]',
 };
 
-const REFUND_STATUS_TONE: Record<RefundRequest['status'], StatusTone> = {
+const STATUS_TONE: Record<RefundRequest['status'], StatusTone> = {
   open: 'pending',
   admin_review: 'info',
   approved: 'success',
   rejected: 'danger',
 };
 
-const COMMISSION_STATUS_TONE: Record<string, StatusTone> = {
-  pending: 'pending',
-  negotiating: 'info',
-  in_progress: 'pending',
-  accepted: 'active',
-  declined: 'danger',
-  delivered: 'active',
-  completed: 'success',
-  disputed: 'danger',
-};
-
-type Tab = 'orders' | 'commissions' | 'refunds';
+type Tab = 'orders' | 'refunds';
 
 export default function OrdersPage() {
   const t = useTranslations();
   const locale = useLocale();
-  const searchParams = useSearchParams();
-  const initialTab = (['orders', 'commissions', 'refunds'] as Tab[]).includes(
-    searchParams.get('tab') as Tab
-  )
-    ? (searchParams.get('tab') as Tab)
-    : 'orders';
   const [page, setPage] = useState(1);
   const [copiedId, setCopiedId] = useState<number | null>(null);
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const [tab, setTab] = useState<Tab>('orders');
   const token = useAuthStore((s) => s.token);
 
   const { data: ordersData, isLoading: ordersLoading } = useQuery({
@@ -106,15 +85,6 @@ export default function OrdersPage() {
       const { data } = await api.get<OrdersResponse>(`/orders?page=${page}`);
       return data;
     },
-  });
-
-  const { data: commissionsData, isLoading: commissionsLoading } = useQuery({
-    queryKey: ['commissions', 'list'],
-    queryFn: async () => {
-      const { data } = await api.get<ApiResponse<CommissionRequest[]>>('/commissions');
-      return data.data;
-    },
-    enabled: !!token && tab === 'commissions',
   });
 
   const { data: refundsData, isLoading: refundsLoading } = useQuery({
@@ -128,18 +98,10 @@ export default function OrdersPage() {
 
   const orders = ordersData?.data ?? [];
   const pagination = ordersData?.meta?.pagination;
-  const commissions = commissionsData ?? [];
   const refunds = refundsData ?? [];
-
-  const dateFmtShort = new Intl.DateTimeFormat(
-    locale === 'ar' ? 'ar-EG' : 'en-US',
-    { year: 'numeric', month: 'short', day: 'numeric' }
-  );
-  const nf = locale === 'ar' ? 'ar-EG' : 'en-US';
 
   const tabs: { key: Tab; label: string }[] = [
     { key: 'orders', label: t('nav.orders') },
-    { key: 'commissions', label: t('nav.myCommissions') },
     { key: 'refunds', label: t('nav.refunds') },
   ];
 
@@ -236,31 +198,6 @@ export default function OrdersPage() {
                       onChange={setPage}
                     />
                   ) : null}
-                </div>
-              )
-            ) : tab === 'commissions' ? (
-              commissionsLoading ? (
-                <div className="flex flex-col gap-3">
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className="h-24 animate-pulse rounded-lg bg-[#fbf2ee]/60"
-                    />
-                  ))}
-                </div>
-              ) : commissions.length === 0 ? (
-                <EmptyCommissions t={t} />
-              ) : (
-                <div className="flex flex-col gap-3">
-                  {commissions.map((c) => (
-                    <CommissionCard
-                      key={c.id}
-                      commission={c}
-                      dateFmt={dateFmtShort}
-                      nf={nf}
-                      t={t}
-                    />
-                  ))}
                 </div>
               )
             ) : refundsLoading ? (
@@ -622,7 +559,7 @@ function RefundCard({
               ? `${t('refunds.orderLabel')} #${refund.order.order_number ?? refund.order.id}`
               : `${t('refunds.commissionLabel')} #${refund.commission?.id ?? ''}`}
           </h3>
-          <StatusPill tone={REFUND_STATUS_TONE[refund.status]}>
+          <StatusPill tone={STATUS_TONE[refund.status]}>
             {t(`refunds.${refund.status}`)}
           </StatusPill>
         </div>
@@ -653,77 +590,3 @@ function EmptyRefunds({ t }: { t: ReturnType<typeof useTranslations> }) {
   );
 }
 
-function CommissionCard({
-  commission: c,
-  dateFmt,
-  nf,
-  t,
-}: {
-  commission: CommissionRequest;
-  dateFmt: Intl.DateTimeFormat;
-  nf: string;
-  t: ReturnType<typeof useTranslations>;
-}) {
-  return (
-    <Link
-      href={`/commissions/${c.id}`}
-      className="group flex flex-col gap-3 rounded-lg border border-[rgba(221,192,185,0.3)] bg-white p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-card-hover sm:flex-row sm:items-center sm:justify-between"
-    >
-      <div className="flex flex-col gap-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-(family-name:--font-display) text-base font-bold text-ink group-hover:text-primary">
-            {c.title}
-          </h3>
-          <StatusPill tone={COMMISSION_STATUS_TONE[c.status] ?? 'neutral'}>
-            {t(`commissions.${c.status}`)}
-          </StatusPill>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
-          {c.artist ? <span>@{c.artist.username}</span> : null}
-          <span>{dateFmt.format(new Date(c.created_at))}</span>
-          {c.deadline ? (
-            <span>
-              {t('commissions.deadline')}:{' '}
-              {dateFmt.format(new Date(c.deadline))}
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <div className="text-end">
-        {c.agreed_price ? (
-          <p className="font-(family-name:--font-display) text-lg font-bold text-primary">
-            {Number(c.agreed_price).toLocaleString(nf)}{' '}
-            <span className="text-xs text-ink-muted">
-              {t('common.currency')}
-            </span>
-          </p>
-        ) : c.budget_min || c.budget_max ? (
-          <p className="text-sm text-ink-muted">
-            {Number(c.budget_min ?? 0).toLocaleString(nf)} –{' '}
-            {Number(c.budget_max ?? 0).toLocaleString(nf)}{' '}
-            {t('common.currency')}
-          </p>
-        ) : null}
-      </div>
-    </Link>
-  );
-}
-
-function EmptyCommissions({ t }: { t: ReturnType<typeof useTranslations> }) {
-  return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border border-[rgba(221,192,185,0.3)] bg-white px-6 py-16 text-center shadow-card">
-      <div className="flex size-14 items-center justify-center rounded-full bg-[#fbf2ee] text-primary">
-        <Palette className="size-6" strokeWidth={1.5} />
-      </div>
-      <h3 className="font-(family-name:--font-display) text-xl font-bold text-ink">
-        {t('commissions.noMessages')}
-      </h3>
-      <Link
-        href="/services"
-        className={cn(buttonVariants(), 'mt-2')}
-      >
-        {t('nav.services')}
-      </Link>
-    </div>
-  );
-}

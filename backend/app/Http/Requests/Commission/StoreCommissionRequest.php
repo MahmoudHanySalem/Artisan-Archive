@@ -20,7 +20,7 @@ class StoreCommissionRequest extends FormRequest
             'description' => ['required', 'string'],
             'budget_min'  => ['nullable', 'numeric', 'min:1'],
             'budget_max'  => ['nullable', 'numeric', 'min:1', 'gte:budget_min'],
-            'deadline'    => ['required', 'date', 'after:today'],
+            'deadline'    => ['nullable', 'date', 'after:today'],
             'ref_images'  => ['nullable', 'array', 'max:5'],
             'ref_images.*'=> ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];

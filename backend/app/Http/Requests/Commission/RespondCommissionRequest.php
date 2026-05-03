@@ -23,8 +23,6 @@ class RespondCommissionRequest extends FormRequest
             'price_offer'    => ['nullable', 'numeric', 'min:1'],
             'deadline_offer' => ['nullable', 'date', 'after:today'],
             'message'        => ['nullable', 'string', 'max:1000'],
-            'attachments'    => ['nullable', 'array'],
-            'attachments.*'  => ['image', 'max:5120'], // 5MB limit
         ];
     }
 }

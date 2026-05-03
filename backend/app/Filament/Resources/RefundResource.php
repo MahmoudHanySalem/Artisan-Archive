@@ -163,12 +163,12 @@ class RefundResource extends Resource
             ])
             ->actions([
                 Action::make('approve')
-                    ->label(fn(RefundRequest $record): string => $record->commission_id ? 'Resolve in Buyer\'s Favor' : 'Approve')
+                    ->label('Approve')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->modalHeading(fn(RefundRequest $record): string => $record->commission_id ? 'Resolve in Buyer\'s Favor' : 'Approve Refund')
-                    ->modalDescription(fn(RefundRequest $record): string => $record->commission_id ? 'This will reverse the wallet hold for the commission and notify the buyer. This action cannot be undone.' : 'This will reverse wallet holds for all artists involved and notify the buyer. This action cannot be undone.')
+                    ->modalHeading('Approve Refund')
+                    ->modalDescription('This will reverse wallet holds for all artists involved and notify the buyer. This action cannot be undone.')
                     ->form([
                         Textarea::make('admin_note')
                             ->label('Admin Note (optional)')
@@ -207,11 +207,10 @@ class RefundResource extends Resource
                                     $record->commission->agreed_price,
                                     RefundRequest::class,
                                     $record->id,
-                                    "Dispute resolved in Buyer's favor for commission: {$record->commission->title}"
+                                    "Refund approved for commission: {$record->commission->title}"
                                 );
                             }
-                            // Assuming if refunded, the commission might be marked as cancelled or stay disputed
-                            $record->commission->update(['status' => 'cancelled']);
+                            $record->commission->update(['status' => 'disputed']);
                         }
 
                         $record->update([
@@ -220,14 +219,13 @@ class RefundResource extends Resource
                             'resolved_at' => now(),
                         ]);
 
+                        // Notify buyer
                         $notificationService->sendWithEmail(
                             $record->buyer,
                             'refund_approved',
                             [
-                                'title' => $record->commission_id ? 'Dispute Resolved in Your Favor' : 'Refund Approved',
-                                'body'  => $record->commission_id 
-                                    ? 'Your commission dispute has been resolved in your favor. The amount will be returned to your original payment method.' 
-                                    : 'Your refund request has been approved. The amount will be returned to your original payment method.',
+                                'title' => 'Refund Approved',
+                                'body'  => 'Your refund request has been approved. The amount will be returned to your original payment method.',
                                 'refund_id' => $record->id,
                                 'status'    => 'approved',
                             ],
@@ -243,12 +241,12 @@ class RefundResource extends Resource
                     ->visible(fn (RefundRequest $record): bool => in_array($record->status, ['open', 'admin_review'])),
 
                 Action::make('reject')
-                    ->label(fn(RefundRequest $record): string => $record->commission_id ? 'Resolve in Artist\'s Favor' : 'Reject')
+                    ->label('Reject')
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->modalHeading(fn(RefundRequest $record): string => $record->commission_id ? 'Resolve in Artist\'s Favor' : 'Reject Refund')
-                    ->modalDescription(fn(RefundRequest $record): string => $record->commission_id ? 'The buyer will be notified that their dispute was rejected, and funds will be released to the artist.' : 'The buyer will be notified that their refund request has been rejected.')
+                    ->modalHeading('Reject Refund')
+                    ->modalDescription('The buyer will be notified that their refund request has been rejected.')
                     ->form([
                         Textarea::make('admin_note')
                             ->label('Reason for rejection')
@@ -281,30 +279,12 @@ class RefundResource extends Resource
                             }
                         }
 
-                        // If commission refund rejected, release funds to artist
-                        if ($record->commission && $record->commission->agreed_price) {
-                            $walletService = app(WalletService::class);
-                            $wallet = Wallet::where('artist_id', $record->commission->artist_id)->first();
-                            if ($wallet && $wallet->pending_balance >= $record->commission->agreed_price) {
-                                $walletService->release(
-                                    $wallet,
-                                    $record->commission->agreed_price,
-                                    RefundRequest::class,
-                                    $record->id,
-                                    "Dispute resolved in Artist's favor — releasing funds for commission: {$record->commission->title}"
-                                );
-                            }
-                            $record->commission->update(['status' => 'completed']);
-                        }
-
                         $notificationService->sendWithEmail(
                             $record->buyer,
                             'refund_rejected',
                             [
-                                'title'     => $record->commission_id ? 'Dispute Resolved in Artist\'s Favor' : 'Refund Request Rejected',
-                                'body'      => $record->commission_id 
-                                    ? 'Your commission dispute has been resolved in the artist\'s favor. Reason: ' . $data['admin_note']
-                                    : 'Your refund request has been rejected. Reason: ' . $data['admin_note'],
+                                'title'     => 'Refund Request Rejected',
+                                'body'      => 'Your refund request has been rejected. Reason: ' . $data['admin_note'],
                                 'refund_id' => $record->id,
                                 'status'    => 'rejected',
                             ],
