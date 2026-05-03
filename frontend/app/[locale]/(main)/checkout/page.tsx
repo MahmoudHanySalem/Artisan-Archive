@@ -117,6 +117,7 @@ function CheckoutForm() {
   const [processing, setProcessing] = useState(false);
   const [resultStatus, setResultStatus] = useState<'success' | 'processing' | 'failed' | null>(null);
   const [resultReason, setResultReason] = useState('');
+  const [createdOrderId, setCreatedOrderId] = useState<number | null>(null);
   const stripeConfirmRef = React.useRef<
     ((amount: number) => Promise<StripeConfirmResult>) | null
   >(null);
@@ -223,10 +224,11 @@ function CheckoutForm() {
   const shippingCost = selectedRate?.cost ?? 0;
   const grandTotal = productsTotal + shippingCost;
 
-  const handleOrderSuccess = () => {
+  const handleOrderSuccess = (orderId: number) => {
     clearCartStore();
     queryClient.setQueryData(['cart'], { id: null, items: [], total: 0 });
     queryClient.invalidateQueries({ queryKey: ['cart'] });
+    setCreatedOrderId(orderId);
     setResultStatus('success');
   };
 
@@ -239,11 +241,11 @@ function CheckoutForm() {
 
     try {
       if (paymentMethod === 'cod') {
-        await api.post('/orders', {
+        const { data: orderData } = await api.post<ApiResponse<{ id: number }>>('/orders', {
           shipping_address: values,
           payment_method: 'cod',
         });
-        handleOrderSuccess();
+        handleOrderSuccess(orderData.data.id);
       } else if (paymentMethod === 'stripe') {
         // Saved Stripe card: skip Elements, create intent server-side and submit.
         if (activeSavedCard && activeSavedCard.type === 'card') {
@@ -253,12 +255,12 @@ function CheckoutForm() {
             amount: grandTotal,
             currency: 'egp',
           });
-          await api.post('/orders', {
+          const { data: orderData } = await api.post<ApiResponse<{ id: number }>>('/orders', {
             shipping_address: values,
             payment_method: 'stripe',
             stripe_payment_intent_id: intentData.data.payment_intent_id,
           });
-          handleOrderSuccess();
+          handleOrderSuccess(orderData.data.id);
           return;
         }
 
@@ -277,12 +279,12 @@ function CheckoutForm() {
         }
 
         if (result.paymentIntentId) {
-          await api.post('/orders', {
+          const { data: orderData } = await api.post<ApiResponse<{ id: number }>>('/orders', {
             shipping_address: values,
             payment_method: 'stripe',
             stripe_payment_intent_id: result.paymentIntentId,
           });
-          handleOrderSuccess();
+          handleOrderSuccess(orderData.data.id);
         } else {
           setResultStatus('processing');
         }
@@ -783,7 +785,7 @@ function CheckoutForm() {
                   </p>
                   <div className="flex w-full flex-col gap-2.5 pt-2">
                     <Link
-                      href="/orders"
+                      href={createdOrderId ? `/orders/${createdOrderId}` : '/orders'}
                       className="btn-brand inline-flex h-11 items-center justify-center rounded-md px-6 text-xs font-bold uppercase tracking-[0.12em]"
                     >
                       {t('checkout.viewOrderDetails')}

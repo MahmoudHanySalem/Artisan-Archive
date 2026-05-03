@@ -58,7 +58,7 @@ export default function NewRefundPage() {
     },
     onSuccess: () => {
       toast.success(t('refunds.submitted'));
-      router.push(`/${locale}/refunds`);
+      router.push(`/${locale}/orders?tab=refunds`);
     },
     onError: (e: ApiError) =>
       toast.error(e.response?.data?.message ?? t('errors.serverError')),
@@ -68,7 +68,7 @@ export default function NewRefundPage() {
     <Container size="narrow">
       <div className="flex flex-col gap-8 py-10">
         <Link
-          href="/refunds"
+          href="/orders?tab=refunds"
           className="inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-primary"
         >
           <ArrowLeft className="size-4 rtl:rotate-180" />

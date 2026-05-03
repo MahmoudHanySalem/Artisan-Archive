@@ -216,10 +216,7 @@ export default function Navbar() {
                     <Package className="size-4" strokeWidth={1.75} />
                     {t('nav.orders')}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => go('/commissions')}>
-                    <Sparkles className="size-4" strokeWidth={1.75} />
-                    {t('nav.myCommissions')}
-                  </DropdownMenuItem>
+
                   <DropdownMenuItem onClick={() => go('/favorites')}>
                     <Heart className="size-4" strokeWidth={1.75} />
                     {t('nav.favorites')}
