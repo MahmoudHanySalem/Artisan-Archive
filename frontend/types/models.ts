@@ -173,7 +173,7 @@ export interface ArtistService {
   created_at: string;
 }
 
-export type CommissionStatus = 'pending' | 'negotiating' | 'accepted' | 'declined' | 'delivered' | 'completed' | 'disputed';
+export type CommissionStatus = 'pending' | 'negotiating' | 'accepted' | 'declined' | 'in_progress' | 'delivered' | 'revision_requested' | 'completed' | 'disputed' | 'cancelled';
 
 export interface CommissionRequest {
   id: number;
