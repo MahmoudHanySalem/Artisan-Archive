@@ -6,20 +6,15 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations, useLocale } from 'next-intl';
 import {
   Clock,
-  Heart,
   MessageCircle,
   Palette,
   RefreshCw,
-  Share2,
   X,
   ZoomIn,
 } from 'lucide-react';
-import { toast } from 'sonner';
 
 import { Link } from '@/i18n/navigation';
 import api from '@/lib/axios';
-import { useAuthStore } from '@/stores/authStore';
-import { useFavoriteIds, useToggleFavorite } from '@/hooks/useFavorites';
 import { buttonVariants } from '@/components/ui/button';
 import Container from '@/components/shared/Container';
 import { cn } from '@/lib/utils';
@@ -34,10 +29,6 @@ export default function ServiceDetailPage({
   const { id } = use(params);
   const t = useTranslations();
   const locale = useLocale();
-  const { token } = useAuthStore();
-  const { data: favoriteIds } = useFavoriteIds();
-  const toggleFavorite = useToggleFavorite();
-
   const [selectedImage, setSelectedImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
@@ -58,40 +49,6 @@ export default function ServiceDetailPage({
     if (lightboxOpen) document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
   }, [lightboxOpen]);
-
-  const isFavorite = favoriteIds?.service_ids?.includes(service?.id ?? 0) ?? false;
-
-  const handleSave = () => {
-    if (!token || !service) {
-      toast.error(t('errors.unauthorized'));
-      return;
-    }
-    toggleFavorite.mutate({ type: 'service', id: service.id });
-  };
-
-  const handleShare = async () => {
-    if (!service || typeof window === 'undefined') return;
-    const url = window.location.href;
-    const shareData = {
-      title: service.title,
-      text: service.description ?? service.title,
-      url,
-    };
-    if (navigator.share) {
-      try {
-        await navigator.share(shareData);
-        return;
-      } catch {
-        /* fall through to clipboard */
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success(t('products.linkCopied'));
-    } catch {
-      toast.error(t('errors.serverError'));
-    }
-  };
 
   if (isLoading || !service) {
     return (
@@ -306,35 +263,6 @@ export default function ServiceDetailPage({
                   {t('chat.title')}
                 </Link>
               ) : null}
-            </div>
-
-            {/* Ghost actions */}
-            <div className="flex items-center justify-center gap-8 pt-3 text-sm">
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={toggleFavorite.isPending}
-                className="inline-flex items-center gap-2 text-ink-muted transition-colors hover:text-primary disabled:opacity-60"
-              >
-                <Heart
-                  className={cn(
-                    'size-4 transition-colors',
-                    isFavorite && 'fill-primary text-primary'
-                  )}
-                  strokeWidth={1.75}
-                />
-                {isFavorite
-                  ? t('products.saved')
-                  : t('products.saveToCollection')}
-              </button>
-              <button
-                type="button"
-                onClick={handleShare}
-                className="inline-flex items-center gap-2 text-ink-muted transition-colors hover:text-primary"
-              >
-                <Share2 className="size-4" strokeWidth={1.75} />
-                {t('products.shareCraft')}
-              </button>
             </div>
           </div>
         </div>

@@ -219,15 +219,10 @@ export default function ArtistPublicProfilePage({
 
             {specialties.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
-                {specialties.slice(0, 4).map((s, index) => (
+                {specialties.slice(0, 4).map((s) => (
                   <span
                     key={s}
-                    className={cn(
-                      'inline-flex h-8 items-center rounded-full px-4 text-[12px] font-semibold shadow-[0_1px_2px_rgba(30,27,25,0.06)] backdrop-blur-sm',
-                      index === 0
-                        ? 'border border-primary bg-primary text-white'
-                        : 'border border-white/70 bg-white/85 text-ink'
-                    )}
+                    className="inline-flex h-8 items-center rounded-full border border-white/70 bg-white/85 px-4 text-[12px] font-semibold text-ink shadow-[0_1px_2px_rgba(30,27,25,0.06)] backdrop-blur-sm"
                   >
                     {s}
                   </span>

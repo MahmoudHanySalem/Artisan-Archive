@@ -14,7 +14,7 @@ export default async function HomePage() {
   const t = await getTranslations();
 
   return (
-    <div className="flex flex-col gap-20 pb-10 pt-2 sm:gap-24 sm:pb-14 sm:pt-4">
+    <div className="flex flex-col gap-20 py-10 sm:gap-24 sm:py-14">
       {/* Hero */}
       <section>
         <Container>
