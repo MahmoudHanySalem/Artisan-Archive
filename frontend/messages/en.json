@@ -899,8 +899,7 @@
     "deleted": "Address deleted.",
     "saved": "Address saved.",
     "deleteConfirm": "Delete this address?",
-    "empty": "No saved addresses yet.",
-    "selectGovernorate": "Select your governorate"
+    "empty": "No saved addresses yet."
   },
   "payments": {
     "title": "Payment Methods",

@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, Loader2 as Loader2Icon, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { loadStripe } from '@stripe/stripe-js';
@@ -115,8 +114,6 @@ function CheckoutForm() {
   const { cart } = useCart();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
   const [processing, setProcessing] = useState(false);
-  const [resultStatus, setResultStatus] = useState<'success' | 'processing' | 'failed' | null>(null);
-  const [resultReason, setResultReason] = useState('');
   const stripeConfirmRef = React.useRef<
     ((amount: number) => Promise<StripeConfirmResult>) | null
   >(null);
@@ -227,7 +224,7 @@ function CheckoutForm() {
     clearCartStore();
     queryClient.setQueryData(['cart'], { id: null, items: [], total: 0 });
     queryClient.invalidateQueries({ queryKey: ['cart'] });
-    setResultStatus('success');
+    router.push(`/${locale}/checkout/result?status=success`);
   };
 
   const onSubmit = async (values: ShippingForm) => {
@@ -271,8 +268,9 @@ function CheckoutForm() {
         const result = await stripeConfirmRef.current(grandTotal);
 
         if (result.error) {
-          setResultReason(result.error);
-          setResultStatus('failed');
+          router.push(
+            `/${locale}/checkout/result?status=failed&reason=${encodeURIComponent(result.error)}`
+          );
           return;
         }
 
@@ -284,7 +282,7 @@ function CheckoutForm() {
           });
           handleOrderSuccess();
         } else {
-          setResultStatus('processing');
+          router.push(`/${locale}/checkout/result?status=processing`);
         }
       } else if (paymentMethod === 'paypal') {
         const { data: paypalData } = await api.post<
@@ -320,7 +318,7 @@ function CheckoutForm() {
 
   return (
     <Container>
-      <div className={cn('flex flex-col gap-8 py-10 transition-[filter] duration-300', resultStatus ? 'pointer-events-none blur-sm' : '')}>
+      <div className="flex flex-col gap-8 py-10">
         <Stepper steps={steps} current={0} />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
@@ -741,100 +739,6 @@ function CheckoutForm() {
           </aside>
         </div>
       </div>
-
-      {/* ── Result overlay popup ─────────────────────────────────── */}
-      {resultStatus ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-sm px-4">
-          <div className="relative w-full max-w-md overflow-hidden rounded-xl bg-white shadow-[0_12px_48px_rgba(0,0,0,0.18)]">
-            {resultStatus === 'success' ? (
-              <>
-                <div className="h-1.5 w-full bg-primary" />
-                <div className="flex flex-col items-center gap-5 px-8 py-10 text-center">
-                  <div className="flex size-14 items-center justify-center rounded-md bg-[#c9e6eb]">
-                    <div className="flex size-10 items-center justify-center rounded-full bg-[#1e3a3d] text-white">
-                      <Check className="size-5" strokeWidth={2.5} />
-                    </div>
-                  </div>
-                  <h2 className="font-(family-name:--font-display) text-2xl font-bold leading-tight text-ink">
-                    {t('checkout.resultSuccessTitle')}
-                  </h2>
-                  <p className="max-w-sm text-sm leading-relaxed text-ink-muted">
-                    {t('checkout.resultSuccessBody')}
-                  </p>
-                  <div className="flex w-full flex-col gap-2.5 pt-2">
-                    <Link
-                      href="/orders"
-                      className="btn-brand inline-flex h-11 items-center justify-center rounded-md px-6 text-xs font-bold uppercase tracking-[0.12em]"
-                    >
-                      {t('checkout.viewOrderDetails')}
-                    </Link>
-                    <Link
-                      href="/products"
-                      className="inline-flex h-11 items-center justify-center rounded-md border border-[rgba(221,192,185,0.6)] bg-white px-6 text-xs font-bold uppercase tracking-[0.12em] text-ink transition-colors hover:border-primary hover:text-primary"
-                    >
-                      {t('checkout.returnToMarketplace')}
-                    </Link>
-                  </div>
-                </div>
-              </>
-            ) : resultStatus === 'failed' ? (
-              <>
-                <div className="h-1.5 w-full bg-[#8b2a1e]" />
-                <div className="flex flex-col items-center gap-5 px-8 py-10 text-center">
-                  <div className="flex size-14 items-center justify-center rounded-md bg-[#fde3e1]">
-                    <div className="flex size-10 items-center justify-center rounded-full bg-[#8b2a1e] text-white">
-                      <AlertCircle className="size-5" strokeWidth={2.25} />
-                    </div>
-                  </div>
-                  <h2 className="font-(family-name:--font-display) text-2xl font-bold text-ink">
-                    {t('checkout.resultFailedTitle')}
-                  </h2>
-                  <p className="max-w-xs text-sm leading-relaxed text-ink-muted">
-                    {resultReason || t('checkout.resultFailedBody')}
-                  </p>
-                  <div className="flex w-full flex-col gap-2.5 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => { setResultStatus(null); setResultReason(''); }}
-                      className="btn-brand inline-flex h-11 items-center justify-center rounded-md px-6 text-xs font-bold uppercase tracking-[0.12em]"
-                    >
-                      {t('checkout.tryAgain')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setResultStatus(null); setResultReason(''); }}
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-[rgba(221,192,185,0.6)] bg-white px-6 text-xs font-bold uppercase tracking-[0.12em] text-ink transition-colors hover:border-primary hover:text-primary"
-                    >
-                      <Pencil className="size-3.5" strokeWidth={2} />
-                      {t('checkout.editPaymentDetails')}
-                    </button>
-                    <Link
-                      href="/products"
-                      className="inline-flex h-11 items-center justify-center rounded-md border border-[rgba(221,192,185,0.6)] bg-white px-6 text-xs font-bold uppercase tracking-[0.12em] text-ink transition-colors hover:border-primary hover:text-primary"
-                    >
-                      {t('checkout.returnToMarketplace')}
-                    </Link>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="flex flex-col items-center gap-5 px-8 py-10 text-center">
-                <div className="relative flex size-20 items-center justify-center">
-                  <span className="absolute inset-0 rounded-full border-2 border-dashed border-primary/40" />
-                  <Loader2Icon className="size-9 animate-spin text-primary" strokeWidth={1.75} />
-                </div>
-                <h2 className="font-(family-name:--font-display) text-2xl font-bold text-ink">
-                  {t('checkout.resultProcessingTitle')}
-                </h2>
-                <p className="max-w-xs text-sm leading-relaxed text-ink-muted">
-                  {t('checkout.resultProcessingBody')}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      ) : null}
-
     </Container>
   );
 }

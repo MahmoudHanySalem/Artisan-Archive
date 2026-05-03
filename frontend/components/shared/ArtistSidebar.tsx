@@ -30,11 +30,11 @@ export default function ArtistSidebar() {
     { href: '/artist/products', label: t('nav.myProducts'), icon: Package },
     { href: '/artist/services', label: t('nav.myServices'), icon: Wrench },
     { href: '/chat', label: t('nav.chat'), icon: MessageCircle },
-    { href: '/profile?tab=personal', label: t('nav.settings'), icon: Settings },
+    { href: '/profile?tab=security', label: t('nav.settings'), icon: Settings },
   ];
 
   return (
-    <aside className="sticky top-20 h-[calc(100vh-5rem)] w-64 shrink-0 flex flex-col bg-[#fff8f5]">
+    <aside className="sticky top-20 hidden h-[calc(100vh-5rem)] w-64 shrink-0 flex-col border-e border-[rgba(221,192,185,0.3)] bg-[#fff8f5] lg:flex">
       {/* Studio header */}
       <div className="border-b border-[rgba(221,192,185,0.3)] px-6 py-6">
         <p className="font-(family-name:--font-display) text-[15px] font-extrabold tracking-[0.12em] text-primary">
