@@ -53,7 +53,7 @@ export default function AccountSidebar({ active }: { active: Key }) {
     : '/profile';
 
   return (
-    <aside className="flex w-full flex-col gap-6 lg:w-72 lg:shrink-0">
+    <aside className="flex w-full flex-col gap-6 lg:w-72 lg:shrink-0 lg:sticky lg:top-24 lg:self-start">
       <div className="flex flex-col gap-1">
         <h2 className="font-(family-name:--font-display) text-[22px] font-bold leading-tight text-ink">
           {t('account.title')}

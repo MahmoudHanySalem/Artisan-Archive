@@ -1,6 +1,6 @@
 {
   "home": {
-    "heroEyebrow": "Established in Cairo",
+    "heroEyebrow": "Established in Alexandria",
     "heroTitle": "Handmade",
     "heroTitleAccent": "Heritage.",
     "heroSubtitle": "Discover the soul of Egyptian craftsmanship. From sacred loom to timeless techniques in contemporary ceramic artistry, curated directly from the artisan's hands to your home.",
@@ -178,7 +178,8 @@
     "verifySuccess": "Email verified! You can now log in.",
     "verifyExpired": "Verification link has expired. Please resend.",
     "verifyInvalid": "Invalid verification link.",
-    "emailUnverified": "Please verify your email before logging in."
+    "emailUnverified": "Please verify your email before logging in.",
+    "acceptTerms": "I accept the "
   },
   "products": {
     "title": "Products",
@@ -213,7 +214,7 @@
     "reviewSuccess": "Review submitted successfully",
     "anonymous": "Anonymous",
     "shippingInfo": "Shipping & Delivery",
-    "shippingCalculatedAtCheckout": "Shipping cost is calculated at checkout based on your governorate",
+    "shippingCalculatedAtCheckout": "based on your governorate",
     "noResultsDesc": "Try adjusting filters or search terms to find what you're looking for.",
     "heritageCraft": "Heritage Craft",
     "limitedEditionPill": "Limited Edition",
@@ -321,7 +322,7 @@
     "paypalRedirectNotice": "After clicking \"Pay with PayPal\", you will be redirected to PayPal's secure site to complete your purchase safely.",
     "payWithPaypal": "Pay with PayPal",
     "termsAgreement": "By placing your order, you agree to our",
-    "termsOfCraftsmanship": "TERMS OF CRAFTSMANSHIP",
+    "termsOfCraftsmanship": "Terms of Use & Privacy",
     "resultSuccessTitle": "Payment Success. Order Confirmed.",
     "resultSuccessBody": "Thank you for your purchase. Your support sustains the heritage of fine craftsmanship. We are preparing your artisanal piece for its journey.",
     "resultProcessingTitle": "Processing Payment",
@@ -405,7 +406,8 @@
     "status": "Status",
     "pending": "Pending",
     "negotiating": "Negotiating",
-    "accepted": "Accepted",
+    "in_progress": "Awaiting Payment",
+    "accepted": "Accepted & Paid",
     "declined": "Declined",
     "completed": "Completed",
     "delivered": "Delivered",
@@ -429,7 +431,10 @@
     "workSent": "Work sent successfully",
     "replySent": "Reply sent",
     "agreedPrice": "Agreed Price",
-    "revisions": "Revisions: {count}"
+    "revisions": "Revisions: {count}",
+    "paymentTitle": "Secure Payment & Shipping",
+    "provideShipping": "Provide your shipping details and choose a payment method to start the commission.",
+    "payAndConfirm": "Pay & Confirm Request"
   },
   "services": {
     "title": "Services",
@@ -909,7 +914,8 @@
     "deleted": "Address deleted.",
     "saved": "Address saved.",
     "deleteConfirm": "Delete this address?",
-    "empty": "No saved addresses yet."
+    "empty": "No saved addresses yet.",
+    "selectGovernorate": "Select your governorate"
   },
   "payments": {
     "title": "Payment Methods",

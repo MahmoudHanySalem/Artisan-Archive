@@ -176,7 +176,7 @@ export default function CartPage() {
                               ? cat.name
                               : cat.name[locale as 'ar' | 'en'] ?? cat.name.en;
                           const stockLabel = item.product?.stock
-                            ? `${fmt(item.product.stock)} ${t('products.inStock', { count: item.product.stock })}`
+                            ? t('products.inStock', { count: item.product.stock })
                             : null;
                           const parts = [label, stockLabel].filter(Boolean);
                           return (
@@ -195,7 +195,7 @@ export default function CartPage() {
                           } catch (e) {
                             toast.error(
                               (e as ApiError).response?.data?.message ??
-                                t('errors.serverError')
+                              t('errors.serverError')
                             );
                           }
                         }}
@@ -292,14 +292,40 @@ export default function CartPage() {
                       ? t('cart.free')
                       : `${fmt(shipping)} ${t('common.currency')}`}
                   </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-ink-muted">
-                    {t('cart.artisanCommission')}
-                  </span>
-                  <span className="font-semibold text-ink">
-                    {fmt(commission)} {t('common.currency')}
-                  </span>
+                  <Select
+                    value={selectedGovernorate}
+                    onValueChange={(value) =>
+                      setSelectedGovernorate(value ?? '')
+                    }
+                  >
+                    <SelectTrigger className="h-10 bg-[#fbf2ee]">
+                      <SelectValue
+                        placeholder={t('cart.selectGovernorate')}
+                      />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-60">
+                      {shippingRates.map((r) => (
+                        <SelectItem key={r.governorate} value={r.governorate}>
+                          {locale === 'ar' ? r.governorate_ar : r.governorate}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-ink-muted">
+                      {selectedRate
+                        ? t('cart.deliveryEstimate', {
+                            min: selectedRate.delivery_days_min,
+                            max: selectedRate.delivery_days_max,
+                          })
+                        : ' '}
+                    </span>
+                    <span className="font-semibold text-ink">
+                      {selectedRate
+                        ? `${fmt(shippingCost)} ${t('common.currency')}`
+                        : '—'}
+                    </span>
+                  </div>
                 </div>
               </div>
 

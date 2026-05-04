@@ -23,6 +23,9 @@ const schema = z
     password: z.string().min(8),
     password_confirmation: z.string(),
     role: z.enum(['buyer', 'artist']),
+    terms: z.boolean().refine((val) => val === true, {
+      message: 'You must accept the terms and conditions',
+    }),
   })
   .refine((d) => d.password === d.password_confirmation, {
     message: 'Passwords do not match',
@@ -51,7 +54,8 @@ export default function RegisterPage() {
 
   const onSubmit = async (values: FormData) => {
     try {
-      await registerUser(values);
+      const { terms, ...apiData } = values;
+      await registerUser(apiData as any);
       toast.success(t('auth.registerSuccess'));
       router.push(`/${locale}/verify-email`);
     } catch (err) {
@@ -150,6 +154,26 @@ export default function RegisterPage() {
               );
             })}
           </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2.5">
+            <input
+              type="checkbox"
+              id="terms"
+              className="size-4 shrink-0 rounded border-border text-primary focus:ring-primary focus:ring-offset-background"
+              {...register('terms')}
+            />
+            <Label htmlFor="terms" className="text-sm font-medium leading-none text-ink cursor-pointer">
+              {t('auth.acceptTerms', { fallback: 'I accept the ' })}
+              <Link href="/terms" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">
+                {t('checkout.termsOfCraftsmanship', { fallback: 'Terms and Conditions' })}
+              </Link>
+            </Label>
+          </div>
+          {errors.terms ? (
+            <p className="text-xs text-destructive">{errors.terms.message}</p>
+          ) : null}
         </div>
 
         <Button

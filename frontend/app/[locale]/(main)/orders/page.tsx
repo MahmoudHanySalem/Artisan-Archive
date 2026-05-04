@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations, useLocale } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   Copy,
@@ -15,6 +16,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Receipt,
+  Palette,
+  Plus,
 } from 'lucide-react';
 
 import { Link } from '@/i18n/navigation';
@@ -23,6 +27,10 @@ import Container from '@/components/shared/Container';
 import AccountSidebar from '@/components/shared/AccountSidebar';
 import { cn } from '@/lib/utils';
 import type { ApiResponse, Pagination } from '@/types/api';
+import type { RefundRequest, CommissionRequest, CommissionStatus } from '@/types/models';
+import StatusPill, { type StatusTone } from '@/components/shared/StatusPill';
+import { useAuthStore } from '@/stores/authStore';
+import { buttonVariants } from '@/components/ui/button';
 
 interface OrderListItem {
   id: number;
@@ -58,13 +66,41 @@ const statusStyles: Record<StatusKey, string> = {
   refunded:   'bg-[#ece5e0] text-[#56423d]',
 };
 
+const REFUND_STATUS_TONE: Record<RefundRequest['status'], StatusTone> = {
+  open: 'pending',
+  admin_review: 'info',
+  approved: 'success',
+  rejected: 'danger',
+};
+
+const COMMISSION_STATUS_TONE: Record<string, StatusTone> = {
+  pending: 'pending',
+  negotiating: 'info',
+  in_progress: 'pending',
+  accepted: 'active',
+  declined: 'danger',
+  delivered: 'active',
+  completed: 'success',
+  disputed: 'danger',
+};
+
+type Tab = 'orders' | 'commissions' | 'refunds';
+
 export default function OrdersPage() {
   const t = useTranslations();
   const locale = useLocale();
+  const searchParams = useSearchParams();
+  const initialTab = (['orders', 'commissions', 'refunds'] as Tab[]).includes(
+    searchParams.get('tab') as Tab
+  )
+    ? (searchParams.get('tab') as Tab)
+    : 'orders';
   const [page, setPage] = useState(1);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>(initialTab);
+  const token = useAuthStore((s) => s.token);
 
-  const { data, isLoading } = useQuery({
+  const { data: ordersData, isLoading: ordersLoading } = useQuery({
     queryKey: ['orders', page],
     queryFn: async () => {
       const { data } = await api.get<OrdersResponse>(`/orders?page=${page}`);
@@ -72,8 +108,40 @@ export default function OrdersPage() {
     },
   });
 
-  const orders = data?.data ?? [];
-  const pagination = data?.meta?.pagination;
+  const { data: commissionsData, isLoading: commissionsLoading } = useQuery({
+    queryKey: ['commissions', 'list'],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<CommissionRequest[]>>('/commissions');
+      return data.data;
+    },
+    enabled: !!token && tab === 'commissions',
+  });
+
+  const { data: refundsData, isLoading: refundsLoading } = useQuery({
+    queryKey: ['refunds'],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<RefundRequest[]>>('/refunds');
+      return data.data;
+    },
+    enabled: !!token && tab === 'refunds',
+  });
+
+  const orders = ordersData?.data ?? [];
+  const pagination = ordersData?.meta?.pagination;
+  const commissions = commissionsData ?? [];
+  const refunds = refundsData ?? [];
+
+  const dateFmtShort = new Intl.DateTimeFormat(
+    locale === 'ar' ? 'ar-EG' : 'en-US',
+    { year: 'numeric', month: 'short', day: 'numeric' }
+  );
+  const nf = locale === 'ar' ? 'ar-EG' : 'en-US';
+
+  const tabs: { key: Tab; label: string }[] = [
+    { key: 'orders', label: t('nav.orders') },
+    { key: 'commissions', label: t('nav.myCommissions') },
+    { key: 'refunds', label: t('nav.refunds') },
+  ];
 
   const fmt = (n: number | string) =>
     Number(n).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US');
@@ -104,41 +172,116 @@ export default function OrdersPage() {
             </p>
           </header>
 
-          {isLoading ? (
-            <div className="flex flex-col gap-4">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-44 animate-pulse rounded-lg bg-[#fbf2ee]/60"
-                />
-              ))}
+            {/* Tabs */}
+            <div
+              role="tablist"
+              className="mb-8 flex items-center gap-8 border-b border-[rgba(221,192,185,0.4)]"
+            >
+              {tabs.map(({ key, label }) => {
+                const isActive = tab === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setTab(key)}
+                    className={cn(
+                      'relative shrink-0 pb-3 text-[13px] font-bold uppercase tracking-[0.14em] transition-colors',
+                      isActive ? 'text-primary' : 'text-ink-muted hover:text-ink',
+                    )}
+                  >
+                    {label}
+                    {isActive ? (
+                      <span
+                        aria-hidden
+                        className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary"
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
-          ) : orders.length === 0 ? (
-            <EmptyOrders t={t} />
-          ) : (
-            <div className="flex flex-col gap-5">
-              {orders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  locale={locale}
-                  fmt={fmt}
-                  t={t}
-                  copied={copiedId === order.id}
-                  onCopy={() => handleCopy(order)}
-                />
-              ))}
 
-              {pagination && pagination.last_page > 1 ? (
-                <Pagination
-                  current={pagination.current_page}
-                  total={pagination.last_page}
-                  onChange={setPage}
-                />
-              ) : null}
-            </div>
-          )}
-        </main>
+            {tab === 'orders' ? (
+              ordersLoading ? (
+                <div className="flex flex-col gap-4">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="h-44 animate-pulse rounded-lg bg-[#fbf2ee]/60"
+                    />
+                  ))}
+                </div>
+              ) : orders.length === 0 ? (
+                <EmptyOrders t={t} />
+              ) : (
+                <div className="flex flex-col gap-5">
+                  {orders.map((order) => (
+                    <OrderCard
+                      key={order.id}
+                      order={order}
+                      locale={locale}
+                      fmt={fmt}
+                      t={t}
+                      copied={copiedId === order.id}
+                      onCopy={() => handleCopy(order)}
+                    />
+                  ))}
+
+                  {pagination && pagination.last_page > 1 ? (
+                    <Pagination
+                      current={pagination.current_page}
+                      total={pagination.last_page}
+                      onChange={setPage}
+                    />
+                  ) : null}
+                </div>
+              )
+            ) : tab === 'commissions' ? (
+              commissionsLoading ? (
+                <div className="flex flex-col gap-3">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="h-24 animate-pulse rounded-lg bg-[#fbf2ee]/60"
+                    />
+                  ))}
+                </div>
+              ) : commissions.length === 0 ? (
+                <EmptyCommissions t={t} />
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {commissions.map((c) => (
+                    <CommissionCard
+                      key={c.id}
+                      commission={c}
+                      dateFmt={dateFmtShort}
+                      nf={nf}
+                      t={t}
+                    />
+                  ))}
+                </div>
+              )
+            ) : refundsLoading ? (
+              <div className="flex flex-col gap-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-24 animate-pulse rounded-lg bg-[#fbf2ee]/60"
+                  />
+                ))}
+              </div>
+            ) : refunds.length === 0 ? (
+              <EmptyRefunds t={t} />
+            ) : (
+              <div className="flex flex-col gap-3">
+                {refunds.map((refund) => (
+                  <RefundCard key={refund.id} refund={refund} locale={locale} t={t} />
+                ))}
+              </div>
+            )}
+          </main>
       </div>
     </Container>
   );
@@ -452,5 +595,135 @@ function Pagination({
         <ChevronRight className="size-4 rtl:rotate-180" strokeWidth={1.75} />
       </button>
     </nav>
+  );
+}
+
+function RefundCard({
+  refund,
+  locale,
+  t,
+}: {
+  refund: RefundRequest;
+  locale: string;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const dateFmt = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+
+  return (
+    <article className="flex flex-col gap-3 rounded-lg border border-[rgba(221,192,185,0.3)] bg-white p-5 shadow-card sm:flex-row sm:items-start sm:justify-between transition-shadow hover:shadow-card-hover">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="font-(family-name:--font-display) text-base font-bold text-ink">
+            {refund.order
+              ? `${t('refunds.orderLabel')} #${refund.order.order_number ?? refund.order.id}`
+              : `${t('refunds.commissionLabel')} #${refund.commission?.id ?? ''}`}
+          </h3>
+          <StatusPill tone={REFUND_STATUS_TONE[refund.status]}>
+            {t(`refunds.${refund.status}`)}
+          </StatusPill>
+        </div>
+        <p className="text-[12.5px] text-ink-muted">
+          {t(`refunds.${refund.reason_category}`)} ·{' '}
+          {dateFmt.format(new Date(refund.created_at))}
+        </p>
+        {refund.admin_note ? (
+          <p className="mt-2 rounded-md bg-[#fbf2ee] px-3 py-2 text-[12px] italic text-ink border border-[rgba(221,192,185,0.4)]">
+            {refund.admin_note}
+          </p>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+function EmptyRefunds({ t }: { t: ReturnType<typeof useTranslations> }) {
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-lg border border-[rgba(221,192,185,0.3)] bg-white px-6 py-16 text-center shadow-card">
+      <div className="flex size-14 items-center justify-center rounded-full bg-[#fbf2ee] text-primary">
+        <Receipt className="size-6" strokeWidth={1.5} />
+      </div>
+      <h3 className="font-(family-name:--font-display) text-xl font-bold text-ink">
+        {t('refunds.noRefunds')}
+      </h3>
+    </div>
+  );
+}
+
+function CommissionCard({
+  commission: c,
+  dateFmt,
+  nf,
+  t,
+}: {
+  commission: CommissionRequest;
+  dateFmt: Intl.DateTimeFormat;
+  nf: string;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  return (
+    <Link
+      href={`/commissions/${c.id}`}
+      className="group flex flex-col gap-3 rounded-lg border border-[rgba(221,192,185,0.3)] bg-white p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-card-hover sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="font-(family-name:--font-display) text-base font-bold text-ink group-hover:text-primary">
+            {c.title}
+          </h3>
+          <StatusPill tone={COMMISSION_STATUS_TONE[c.status] ?? 'neutral'}>
+            {t(`commissions.${c.status}`)}
+          </StatusPill>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+          {c.artist ? <span>@{c.artist.username}</span> : null}
+          <span>{dateFmt.format(new Date(c.created_at))}</span>
+          {c.deadline ? (
+            <span>
+              {t('commissions.deadline')}:{' '}
+              {dateFmt.format(new Date(c.deadline))}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      <div className="text-end">
+        {c.agreed_price ? (
+          <p className="font-(family-name:--font-display) text-lg font-bold text-primary">
+            {Number(c.agreed_price).toLocaleString(nf)}{' '}
+            <span className="text-xs text-ink-muted">
+              {t('common.currency')}
+            </span>
+          </p>
+        ) : c.budget_min || c.budget_max ? (
+          <p className="text-sm text-ink-muted">
+            {Number(c.budget_min ?? 0).toLocaleString(nf)} –{' '}
+            {Number(c.budget_max ?? 0).toLocaleString(nf)}{' '}
+            {t('common.currency')}
+          </p>
+        ) : null}
+      </div>
+    </Link>
+  );
+}
+
+function EmptyCommissions({ t }: { t: ReturnType<typeof useTranslations> }) {
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-lg border border-[rgba(221,192,185,0.3)] bg-white px-6 py-16 text-center shadow-card">
+      <div className="flex size-14 items-center justify-center rounded-full bg-[#fbf2ee] text-primary">
+        <Palette className="size-6" strokeWidth={1.5} />
+      </div>
+      <h3 className="font-(family-name:--font-display) text-xl font-bold text-ink">
+        {t('commissions.noMessages')}
+      </h3>
+      <Link
+        href="/services"
+        className={cn(buttonVariants(), 'mt-2')}
+      >
+        {t('nav.services')}
+      </Link>
+    </div>
   );
 }
