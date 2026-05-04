@@ -68,6 +68,7 @@
   "nav": {
     "home": "Home",
     "discover": "Discover",
+    "feed": "Feed",
     "marketplace": "Marketplace",
     "products": "Products",
     "commissions": "Commissions",
@@ -498,6 +499,8 @@
     "typeMessage": "Type a message...",
     "send": "Send",
     "noConversations": "No conversations yet",
+    "noMessagesYet": "No messages yet",
+    "attachmentPreview": "Sent an attachment",
     "attachFile": "Attach file",
     "selectConversation": "Select a conversation to start",
     "requestCommission": "Request Commission"
@@ -791,13 +794,15 @@
     "emptyProductsBody": "Tap the heart on any product to save it for later.",
     "emptyServicesTitle": "No saved services yet",
     "emptyServicesBody": "Tap the heart on any service to save it for later.",
-    "emptyPostsTitle": "No saved posts yet",
-    "emptyPostsBody": "Tap the bookmark on any post to save it for later.",
+    "emptyPostsTitle": "No favorite posts yet",
+    "emptyPostsBody": "Tap the heart on any post in the feed to add it to your favorites.",
+    "emptySavedBody": "Tap the bookmark on any post to save it for later.",
     "savedFavorites": "Saved Favorites",
     "curatorialSubtitle": "Curate your personal collection of artisanal products and skilled craftspeople.",
     "productsTab": "Products",
     "servicesTab": "Services",
-    "postsTab": "Posts"
+    "postsTab": "Posts",
+    "savedTab": "Saved Posts"
   },
   "buyerProfile": {
     "title": "Profile",
@@ -807,6 +812,7 @@
     "reviews": "Reviews",
     "favoriteProducts": "Favorite Products",
     "favoriteServices": "Favorite Services",
+    "favoritePosts": "Favorite Posts",
     "shareProfile": "Share Profile",
     "byArtist": "By {name}",
     "byArtistLower": "by {name}",
@@ -814,6 +820,7 @@
     "estimatedRange": "Estimated Range",
     "noProducts": "No favorite products yet.",
     "noServices": "No favorite services yet.",
+    "noPosts": "No favorite posts yet.",
     "noReviews": "No reviews written yet.",
     "notFound": "Profile not found",
     "linkCopied": "Profile link copied to clipboard"
@@ -940,6 +947,10 @@
       "browseFiles": "Browse Files",
       "storytellingLabel": "Storytelling",
       "storytellingPlaceholder": "Share the inspiration behind this piece...",
+      "categoryLabel": "Category",
+      "categoryFinished": "Finished Work",
+      "categoryInProgress": "Work-in-Progress",
+      "categoryTutorial": "Tutorial",
       "hashtagsLabel": "Hashtags",
       "hashtagsPlaceholder": "#NileClay #HandmadeHeritage",
       "hashtagsHint": "Add relevant tags to increase discoverability.",
@@ -947,7 +958,10 @@
       "storeItemPlaceholder": "Search your products to tag...",
       "storeItemHint": "Make your post shoppable by linking it to a product in your marketplace.",
       "saveDraft": "Save Draft",
-      "publishPost": "Publish Post"
+      "publishPost": "Publish Post",
+      "publishing": "Publishing...",
+      "captionRequired": "Please write something before publishing.",
+      "draftSaved": "Draft saved."
     },
     "edit": {
       "title": "Edit Post",
@@ -958,6 +972,10 @@
       "browseFiles": "Browse Files",
       "storytellingLabel": "Storytelling",
       "storytellingPlaceholder": "Share the inspiration behind this piece...",
+      "categoryLabel": "Category",
+      "categoryFinished": "Finished Work",
+      "categoryInProgress": "Work-in-Progress",
+      "categoryTutorial": "Tutorial",
       "hashtagsLabel": "Hashtags",
       "hashtagsPlaceholder": "#NileClay #HandmadeHeritage",
       "hashtagsHint": "Add relevant tags to increase discoverability.",
@@ -966,7 +984,9 @@
       "storeItemHint": "Make your post shoppable by linking it to a product in your marketplace.",
       "deletePost": "Delete Post",
       "saveAsDraft": "Save as Draft",
-      "saveChanges": "Save Changes"
+      "saveChanges": "Save Changes",
+      "saving": "Saving...",
+      "updated": "Post updated."
     },
     "published": {
       "title": "Post Published!",
@@ -997,10 +1017,16 @@
     "menuShare": "Share Post",
     "menuCopyLink": "Copy Link",
     "menuReport": "Report",
+    "saved": "Post saved",
+    "unsaved": "Post removed from saved",
+    "linkCopied": "Link copied to clipboard",
     "curatedTitle": "Curated Artisans",
     "trendingTitle": "Trending in the Archive",
     "follow": "Follow",
+    "following": "Following",
     "exploreDirectory": "Explore Directory",
+    "emptyFeed": "No posts yet — be the first to share your craft.",
+    "hashtagPosts": "{count, plural, one {# post} other {# posts}}",
     "report": {
       "title": "Report Post",
       "description": "Please select the primary reason for reporting this post. Your report will be reviewed anonymously by our curatorial team.",
@@ -1025,12 +1051,16 @@
     "verified": "Verified",
     "save": "SAVE",
     "share": "SHARE",
+    "saved": "Post saved",
+    "unsaved": "Post removed from saved",
+    "linkCopied": "Link copied to clipboard",
     "discussions": "Curator Discussions ({count})",
     "addDiscussion": "Add to the discussion...",
     "post": "Post",
     "reply": "Reply",
     "featured": "Featured in this post",
-    "viewCollection": "View Artist's Full Collection"
+    "viewCollection": "View Artist's Full Collection",
+    "noFeatured": "This artist hasn't featured any products yet."
   },
   "myPosts": {
     "title": "My Posts",
@@ -1041,6 +1071,10 @@
     "tabDrafts": "Drafts",
     "statusPublished": "Published",
     "statusDraft": "Draft",
+    "catWip": "Work in Progress",
+    "catFinished": "Finished Work",
+    "catEducational": "Tutorial",
+    "deleteFailed": "Couldn't delete the post. Please try again.",
     "emptyTitle": "No posts here yet",
     "emptyBody": "Once you publish or save a draft it will appear in this view."
   }

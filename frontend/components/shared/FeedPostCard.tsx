@@ -14,7 +14,10 @@ import {
   UserPlus,
 } from 'lucide-react';
 
-import { Link } from '@/i18n/navigation';
+import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
+
+import { Link, useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
@@ -38,9 +41,14 @@ export function FeedPostCard({
   compact?: boolean;
 }) {
   const t = useTranslations('feed');
+  const router = useRouter();
+  const qc = useQueryClient();
   const [liked, setLiked] = React.useState(post.liked);
   const [likes, setLikes] = React.useState(post.likes);
-  const [bookmarked, setBookmarked] = React.useState(false);
+  const [bookmarked, setBookmarked] = React.useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem(`post_saved_${post.id}`) === '1';
+  });
   const toggleLike = useToggleLike(post.id);
 
   React.useEffect(() => {
@@ -61,6 +69,34 @@ export function FeedPostCard({
         setLikes((n) => Math.max(0, n + (next ? -1 : 1)));
       },
     });
+  };
+
+  const handleComment = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    router.push(`/posts/${post.id}#comments`);
+  };
+
+  const handleBookmark = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const next = !bookmarked;
+    setBookmarked(next);
+    if (next) {
+      localStorage.setItem(`post_saved_${post.id}`, '1');
+      toast.success(t('saved'));
+    } else {
+      localStorage.removeItem(`post_saved_${post.id}`);
+      toast(t('unsaved'));
+    }
+    qc.invalidateQueries({ queryKey: ['saved-posts'] });
+  };
+
+  const handleShare = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const url = `${window.location.origin}/${window.location.pathname.split('/')[1]}/posts/${post.id}`;
+    navigator.clipboard.writeText(url).then(() => toast.success(t('linkCopied')));
   };
 
   const artistName = post.artist?.name ?? '—';
@@ -169,28 +205,25 @@ export function FeedPostCard({
             compact ? 'mx-3' : 'mx-5',
           )}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={post.media_url}
-            alt=""
-            className="aspect-[4/3] w-full object-cover"
-          />
-          {post.mediaType === 'video' ? (
-            <button
-              type="button"
-              aria-label="play video"
+          {post.mediaType === 'video' && /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(post.media_url) ? (
+            // eslint-disable-next-line jsx-a11y/media-has-caption
+            <video
+              src={post.media_url}
+              controls
+              muted
+              playsInline
+              preload="metadata"
+              className="pointer-events-auto aspect-4/3 w-full object-cover"
               onClick={(e) => e.stopPropagation()}
-              className={cn(
-                'pointer-events-auto absolute left-1/2 top-1/2 inline-flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-ink shadow-[0_4px_18px_rgba(0,0,0,0.18)] transition-transform hover:scale-105',
-                compact ? 'size-12' : 'size-16',
-              )}
-            >
-              <Play
-                className={cn('fill-current', compact ? 'size-5' : 'size-6')}
-                strokeWidth={1.5}
-              />
-            </button>
-          ) : null}
+            />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={post.media_url}
+              alt=""
+              className="aspect-4/3 w-full object-cover"
+            />
+          )}
 
           {post.product ? <ProductOverlay product={post.product} /> : null}
         </div>
@@ -207,7 +240,7 @@ export function FeedPostCard({
           <button
             type="button"
             onClick={handleLike}
-            className="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-primary"
+            className="inline-flex cursor-pointer items-center gap-1.5 text-ink-muted transition-colors hover:text-primary disabled:opacity-50"
             aria-pressed={liked}
             disabled={toggleLike.isPending}
           >
@@ -224,8 +257,8 @@ export function FeedPostCard({
           </button>
           <button
             type="button"
-            onClick={(e) => e.stopPropagation()}
-            className="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
+            onClick={handleComment}
+            className="inline-flex cursor-pointer items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
           >
             <MessageCircle className="size-5" strokeWidth={1.75} />
             <span className="text-[13px] font-semibold text-ink">
@@ -234,11 +267,8 @@ export function FeedPostCard({
           </button>
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setBookmarked((s) => !s);
-            }}
-            className="text-ink-muted transition-colors hover:text-ink"
+            onClick={handleBookmark}
+            className="cursor-pointer text-ink-muted transition-colors hover:text-ink"
             aria-pressed={bookmarked}
             aria-label="save post"
           >
@@ -251,8 +281,8 @@ export function FeedPostCard({
 
         <button
           type="button"
-          onClick={(e) => e.stopPropagation()}
-          className="text-ink-muted transition-colors hover:text-ink"
+          onClick={handleShare}
+          className="cursor-pointer text-ink-muted transition-colors hover:text-ink"
           aria-label="share post"
         >
           <Share2 className="size-5" strokeWidth={1.75} />

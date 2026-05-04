@@ -15,52 +15,16 @@ import {
 import { Link } from '@/i18n/navigation';
 import Container from '@/components/shared/Container';
 import AccountSidebar from '@/components/shared/AccountSidebar';
-import { FeedPostCard, type FeedPost } from '@/components/shared/FeedPostCard';
+import { FeedPostCard } from '@/components/shared/FeedPostCard';
 import { useFavorites, useToggleFavorite } from '@/hooks/useFavorites';
+import { useLikedPosts, useSavedPosts } from '@/hooks/usePosts';
 import { useCart } from '@/hooks/useCart';
 import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/utils';
 import type { Product, ArtistService } from '@/types/models';
 import type { ApiError } from '@/types/api';
 
-type Tab = 'products' | 'services' | 'posts';
-
-const FAVORITE_POSTS: FeedPost[] = [
-  {
-    id: 1,
-    artist: {
-      name: 'Youssef Amin',
-      role: 'Master Woodcrafter • Cairo',
-      avatar: '/images/artist-profile/profile.png',
-    },
-    caption:
-      'The final polish reveals the true character of the walnut. Each grain tells a story of the soil it grew in. This console piece is almost ready for the marketplace.',
-    media: '/images/marketplace/product 1.png',
-    mediaType: 'image',
-    product: {
-      title: 'Atlas Walnut Console',
-      status: 'Available Soon',
-      thumb: '/images/artist-profile/product-1.png',
-    },
-    likes: 1200,
-    comments: 48,
-  },
-  {
-    id: 2,
-    artist: {
-      name: 'Amira Hassan',
-      role: 'Ceramic Alchemist • Aswan',
-      avatar: '/images/artist-profile/profile.png',
-    },
-    caption:
-      'Experimenting with a new blend of Aswan clay and local river sand for extra texture. The throwing process feels entirely different today.',
-    media: '/images/home/pottery-ceramics.png',
-    mediaType: 'video',
-    likes: 856,
-    comments: 12,
-    liked: true,
-  },
-];
+type Tab = 'products' | 'services' | 'posts' | 'saved';
 
 export default function FavoritesPage() {
   return (
@@ -74,10 +38,14 @@ function FavoritesInner() {
   const t = useTranslations();
   const locale = useLocale();
   const { data, isLoading } = useFavorites();
+  const { data: likedPosts, isLoading: isLikedLoading } = useLikedPosts();
+  const { data: savedPosts, isLoading: isSavedLoading } = useSavedPosts();
   const [tab, setTab] = useState<Tab>('products');
 
   const products = data?.products ?? [];
   const services = data?.services ?? [];
+  const favoritePosts = likedPosts ?? [];
+  const savedPostsList = savedPosts ?? [];
 
   const tabs: { key: Tab; label: string; count: number }[] = [
     {
@@ -93,7 +61,12 @@ function FavoritesInner() {
     {
       key: 'posts',
       label: t('favorites.postsTab'),
-      count: FAVORITE_POSTS.length,
+      count: favoritePosts.length,
+    },
+    {
+      key: 'saved',
+      label: t('favorites.savedTab'),
+      count: savedPostsList.length,
     },
   ];
 
@@ -147,13 +120,11 @@ function FavoritesInner() {
             </div>
 
             {/* Grid */}
-            {isLoading ? (
-              <SkeletonGrid tab={tab} />
-            ) : tab === 'products' ? (
-              products.length === 0 ? (
-                <EmptyState
-                  text={t('favorites.emptyProductsBody')}
-                />
+            {tab === 'products' ? (
+              isLoading ? (
+                <SkeletonGrid tab={tab} />
+              ) : products.length === 0 ? (
+                <EmptyState text={t('favorites.emptyProductsBody')} />
               ) : (
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                   {products.map((p) => (
@@ -162,7 +133,9 @@ function FavoritesInner() {
                 </div>
               )
             ) : tab === 'services' ? (
-              services.length === 0 ? (
+              isLoading ? (
+                <SkeletonGrid tab={tab} />
+              ) : services.length === 0 ? (
                 <EmptyState text={t('favorites.emptyServicesBody')} />
               ) : (
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -171,11 +144,25 @@ function FavoritesInner() {
                   ))}
                 </div>
               )
-            ) : FAVORITE_POSTS.length === 0 ? (
-              <EmptyState text={t('favorites.emptyPostsBody')} />
+            ) : tab === 'posts' ? (
+              isLikedLoading ? (
+                <SkeletonGrid tab={tab} />
+              ) : favoritePosts.length === 0 ? (
+                <EmptyState text={t('favorites.emptyPostsBody')} />
+              ) : (
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  {favoritePosts.map((p) => (
+                    <FeedPostCard key={p.id} post={p} compact />
+                  ))}
+                </div>
+              )
+            ) : isSavedLoading ? (
+              <SkeletonGrid tab={tab} />
+            ) : savedPostsList.length === 0 ? (
+              <EmptyState text={t('favorites.emptySavedBody')} />
             ) : (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                {FAVORITE_POSTS.map((p) => (
+                {savedPostsList.map((p) => (
                   <FeedPostCard key={p.id} post={p} compact />
                 ))}
               </div>

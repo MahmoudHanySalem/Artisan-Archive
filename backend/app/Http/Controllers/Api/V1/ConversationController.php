@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Helpers\ImageHelper;
+use App\Models\CommissionRequest;
 use App\Models\Conversation;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -14,13 +15,42 @@ class ConversationController extends ApiController
     {
         $user = $request->user();
 
-        $conversations = Conversation::where('buyer_id', $user->id)
+        $rows = Conversation::where('buyer_id', $user->id)
             ->orWhere('artist_id', $user->id)
-            ->with(['buyer', 'artist', 'lastMessage'])
+            ->with(['buyer', 'artist', 'lastMessage.attachments'])
             ->orderByDesc('updated_at')
-            ->paginate(20);
+            ->get();
 
-        return $this->paginated($conversations);
+        // Pre-fetch commission titles in one query so commission-type
+        // conversations can carry a `subject` (e.g. "Custom oak desk").
+        // Without this, two commission threads with the same peer look identical.
+        $commissionIds = $rows->where('type', 'commission')->pluck('reference_id')->unique()->all();
+        $commissionTitles = $commissionIds
+            ? CommissionRequest::whereIn('id', $commissionIds)->pluck('title', 'id')
+            : collect();
+
+        $payload = $rows->map(function (Conversation $c) use ($commissionTitles) {
+            $subject = $c->type === 'commission'
+                ? ($commissionTitles[$c->reference_id] ?? null)
+                : null;
+
+            return [
+                'id'           => $c->id,
+                'type'         => $c->type,
+                'reference_id' => $c->reference_id,
+                'subject'      => $subject,
+                'buyer_id'     => $c->buyer_id,
+                'artist_id'    => $c->artist_id,
+                'buyer'        => $this->userBrief($c->buyer),
+                'artist'       => $this->userBrief($c->artist),
+                // lastMessage is HasMany(latest+limit 1) — flatten to a single object.
+                'last_message' => $c->lastMessage->first(),
+                'created_at'   => $c->created_at,
+                'updated_at'   => $c->updated_at,
+            ];
+        });
+
+        return $this->success($payload);
     }
 
     /**

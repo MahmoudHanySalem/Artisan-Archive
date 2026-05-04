@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Database\Seeders\Helpers\ImageDownloader;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -10,9 +9,12 @@ use Illuminate\Support\Facades\DB;
  * Seeds ~20 posts (~2 per artist), a couple of post_likes per post, a couple of
  * post_comments per post, and a sparse follow graph between users.
  *
- * Runs AFTER UserSeeder + CatalogSeeder so we can:
- *   - link some posts to a real Product (the "Featured in this post" overlay)
- *   - reference real artist + buyer IDs.
+ * Reads artists + buyers directly from the users table (by role), so it
+ * survives any refactor of how those users are seeded.
+ *
+ * Image: stores a placeholder media path so the upload pipeline can be
+ * validated; the actual JPG isn't downloaded (kept fast). The frontend
+ * gracefully renders a tinted block when the file is missing.
  */
 class PostsSeeder extends Seeder
 {
@@ -20,36 +22,43 @@ class PostsSeeder extends Seeder
     {
         $this->command->info('Seeding social posts, likes, comments, follows...');
 
-        $artists = UserSeeder::getArtistIds();          // [handle => id]
-        $buyers  = UserSeeder::getBuyerIds();
-        $allUsers = array_values(array_merge($artists, $buyers));
+        $artists = DB::table('users')->where('role', 'artist')->pluck('id')->all();
+        $buyers  = DB::table('users')->where('role', 'buyer')->pluck('id')->all();
 
-        $captions = $this->captionsByCategory();
+        if (empty($artists)) {
+            $this->command->warn('  ! no artists found — skipping PostsSeeder.');
+            return;
+        }
+
+        $allUsers     = array_values(array_merge($artists, $buyers));
+        $captions     = $this->captionsByCategory();
         $hashtagsPool = ['NileClay', 'HandmadeHeritage', 'PotteryJourney', 'EgyptianCraft', 'Ceramics', 'Handmade', 'NewRelease', 'LoomWeaving', 'Inlaid', 'CairoMakers'];
 
-        // ── 1. Posts ──────────────────────────────────────────────────────────
+        // Pick a sample product image we already have to use as a placeholder
+        // for the post media (so the demo isn't a sea of empty rectangles).
+        $sampleMedia = DB::table('product_images')->orderBy('id')->pluck('path')->take(40)->all();
+        $sampleIdx   = 0;
+
         $i = 0;
-        foreach ($artists as $handle => $artistId) {
-            // pick one of this artist's products (if any) as the linked product
+        foreach ($artists as $artistId) {
+            // Pick one of this artist's products (if any) as the linked product
             $linkedProductId = DB::table('products')
                 ->where('artist_id', $artistId)
                 ->where('status', 'active')
                 ->orderByDesc('id')
                 ->value('id');
 
-            // 2 posts per artist
             for ($n = 0; $n < 2; $n++) {
                 $i++;
-                $isVideo  = ($i % 6 === 0); // every 6th post is a "video"
+                $isVideo  = ($i % 6 === 0);
                 $category = ['finished_work', 'work_in_progress', 'educational'][$i % 3];
                 $status   = ($i % 9 === 0) ? 'draft' : 'published';
                 $caption  = $captions[$category][array_rand($captions[$category])];
                 $title    = $this->titleFromCaption($caption);
 
-                // download a single cover image (deterministic per slug)
-                $slug = "post-{$handle}-{$n}";
-                $relPath = ImageDownloader::picsum($slug, 'posts', 1200, 900);
-                $mediaPaths = $relPath ? [$relPath] : [];
+                $mediaPath  = $sampleMedia[$sampleIdx % max(1, count($sampleMedia))] ?? null;
+                $sampleIdx++;
+                $mediaPaths = $mediaPath ? [$mediaPath] : [];
 
                 $hashtags = array_values(array_unique(array_map(
                     fn () => $hashtagsPool[array_rand($hashtagsPool)],
@@ -74,7 +83,7 @@ class PostsSeeder extends Seeder
                     'updated_at'        => $createdAt,
                 ]);
 
-                // ── 2. Likes ──────────────────────────────────────────────────
+                // Likes
                 $likers = collect($allUsers)
                     ->shuffle()
                     ->take(rand(8, 25))
@@ -92,7 +101,7 @@ class PostsSeeder extends Seeder
                     DB::table('posts')->where('id', $postId)->update(['likes_count' => count($likeRows)]);
                 }
 
-                // ── 3. Comments ───────────────────────────────────────────────
+                // Comments
                 $commenters = collect($allUsers)
                     ->shuffle()
                     ->take(rand(2, 6))
@@ -122,12 +131,11 @@ class PostsSeeder extends Seeder
             }
         }
 
-        // ── 4. Follow graph ───────────────────────────────────────────────────
+        // Follow graph
         $follows = [];
         foreach (array_merge($artists, $buyers) as $followerId) {
             $followCount = rand(2, 5);
             $targets = collect($artists)
-                ->values()
                 ->shuffle()
                 ->take($followCount)
                 ->reject(fn ($id) => $id === $followerId);
@@ -141,7 +149,6 @@ class PostsSeeder extends Seeder
                 ];
             }
         }
-        // de-dupe (follower_id + following_id is unique)
         $unique = collect($follows)
             ->unique(fn ($r) => $r['follower_id'] . '-' . $r['following_id'])
             ->values()
@@ -158,7 +165,6 @@ class PostsSeeder extends Seeder
 
     private function titleFromCaption(string $caption): string
     {
-        // first sentence, max 80 chars
         $sentence = preg_split('/[.!?]/', $caption, 2)[0] ?? $caption;
         return mb_strimwidth(trim($sentence), 0, 80, '…');
     }

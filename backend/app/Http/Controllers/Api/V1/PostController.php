@@ -52,7 +52,10 @@ class PostController extends ApiController
 
         $posts = $query->paginate($request->integer('per_page', 12));
 
-        $userId = optional($request->user())->id;
+        // Public route — $request->user() uses the web guard and returns null.
+        // Explicitly resolve via the sanctum guard so liked/following state
+        // is returned correctly for authenticated visitors.
+        $userId = optional(auth('sanctum')->user())->id;
 
         return $this->paginated(
             $posts->through(fn (Post $p) => $this->resource($p, $userId))
@@ -73,7 +76,7 @@ class PostController extends ApiController
 
         $post->load(['artist.artistProfile', 'linkedProduct.images', 'comments.user']);
 
-        $userId = optional($request->user())->id;
+        $userId = optional(auth('sanctum')->user())->id;
         $data   = $this->resource($post, $userId, withComments: true);
 
         // recommended products by the same artist (for the "Featured in this post" sidebar)
@@ -231,6 +234,56 @@ class PostController extends ApiController
     }
 
     /**
+     * GET /api/v1/posts/liked — published posts the authenticated user has liked,
+     * ordered by like recency (most recently liked first).
+     */
+    public function likedPosts(Request $request): JsonResponse
+    {
+        $userId = $request->user()->id;
+
+        $posts = Post::query()
+            ->select('posts.*')
+            ->join('post_likes', 'post_likes.post_id', '=', 'posts.id')
+            ->where('post_likes.user_id', $userId)
+            ->where('posts.status', 'published')
+            ->with(['artist.artistProfile', 'linkedProduct.images'])
+            ->orderByDesc('post_likes.created_at')
+            ->get()
+            ->map(fn (Post $p) => $this->resource($p, $userId));
+
+        return $this->success($posts);
+    }
+
+    /**
+     * GET /api/v1/posts/by-ids?ids=1,2,3 — fetch posts by a list of IDs.
+     * Used to hydrate "Saved Posts" (bookmarks persisted in localStorage).
+     */
+    public function byIds(Request $request): JsonResponse
+    {
+        $ids = collect(explode(',', (string) $request->query('ids', '')))
+            ->map(fn ($s) => (int) trim($s))
+            ->filter()
+            ->take(100) // safety cap
+            ->values();
+
+        if ($ids->isEmpty()) {
+            return $this->success([]);
+        }
+
+        $userId = optional(auth('sanctum')->user())->id;
+
+        $posts = Post::whereIn('id', $ids)
+            ->where('status', 'published')
+            ->with(['artist.artistProfile', 'linkedProduct.images'])
+            ->get()
+            ->sortBy(fn (Post $p) => array_search($p->id, $ids->all()))
+            ->values()
+            ->map(fn (Post $p) => $this->resource($p, $userId));
+
+        return $this->success($posts);
+    }
+
+    /**
      * GET /api/v1/artist/posts — current artist's posts (drafts + published)
      */
     public function artistPosts(Request $request): JsonResponse
@@ -258,7 +311,7 @@ class PostController extends ApiController
      */
     public function curatedArtists(Request $request): JsonResponse
     {
-        $viewerId = optional($request->user())->id;
+        $viewerId = optional(auth('sanctum')->user())->id;
 
         $artists = User::where('role', 'artist')
             ->withCount('followers')
@@ -375,9 +428,10 @@ class PostController extends ApiController
             'badge'     => $this->categoryToBadge($post->category),
             'status'    => $post->status,
             'hashtags'  => $post->hashtags ?? [],
-            'media'     => array_map(fn ($p) => ImageHelper::url($p), $mediaPaths),
-            'media_url' => $primary ? ImageHelper::url($primary) : null,
-            'mediaType' => $post->type === 'video' ? 'video' : 'image',
+            'media'        => array_map(fn ($p) => ImageHelper::url($p), $mediaPaths),
+            'media_paths'  => $mediaPaths, // raw paths, used by edit form's remove_media[]
+            'media_url'    => $primary ? ImageHelper::url($primary) : null,
+            'mediaType' => $this->detectType($mediaPaths, $post->type) === 'video' ? 'video' : 'image',
             'likes'     => (int) $post->likes_count,
             'comments'  => (int) ($post->comments_count ?? $post->comments_count),
             'liked'     => $liked,

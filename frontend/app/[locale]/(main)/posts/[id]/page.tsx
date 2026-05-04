@@ -12,6 +12,9 @@ import {
   Tag,
 } from 'lucide-react';
 
+import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
+
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import {
@@ -65,12 +68,16 @@ function MainColumn({
 }) {
   const [liked, setLiked] = React.useState(post.liked);
   const [likes, setLikes] = React.useState(post.likes);
-  const [bookmarked, setBookmarked] = React.useState(false);
+  const [bookmarked, setBookmarked] = React.useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem(`post_saved_${post.id}`) === '1';
+  });
   const [following, setFollowing] = React.useState(
     post.artist?.following ?? false,
   );
   const [draft, setDraft] = React.useState('');
 
+  const qc = useQueryClient();
   const toggleLike = useToggleLike(post.id);
   const toggleFollow = useToggleFollow(post.artist?.username ?? '');
   const postComment = usePostComment(post.id);
@@ -102,6 +109,29 @@ function MainColumn({
     toggleFollow.mutate(next, { onError: () => setFollowing(!next) });
   };
 
+  const handleBookmark = () => {
+    const next = !bookmarked;
+    setBookmarked(next);
+    if (next) {
+      localStorage.setItem(`post_saved_${post.id}`, '1');
+      toast.success(t('saved'));
+    } else {
+      localStorage.removeItem(`post_saved_${post.id}`);
+      toast(t('unsaved'));
+    }
+    qc.invalidateQueries({ queryKey: ['saved-posts'] });
+  };
+
+  const handleShare = () => {
+    navigator.clipboard.writeText(window.location.href).then(() =>
+      toast.success(t('linkCopied')),
+    );
+  };
+
+  const handleScrollToComments = () => {
+    document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   const handleSubmitComment = () => {
     if (!draft.trim()) return;
     const body = draft.trim();
@@ -113,12 +143,23 @@ function MainColumn({
     <div className="flex flex-col gap-6">
       {/* Hero */}
       <div className="relative overflow-hidden rounded-2xl bg-[#1e1b19] shadow-[0_2px_8px_rgba(30,27,25,0.06)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={heroSrc}
-          alt={post.title ?? post.caption.slice(0, 60)}
-          className="aspect-[4/3] w-full object-cover"
-        />
+        {post.mediaType === 'video' && post.media_url && /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(post.media_url) ? (
+          // eslint-disable-next-line jsx-a11y/media-has-caption
+          <video
+            src={post.media_url}
+            controls
+            playsInline
+            preload="metadata"
+            className="aspect-4/3 w-full object-cover"
+          />
+        ) : (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={heroSrc}
+            alt={post.title ?? post.caption.slice(0, 60)}
+            className="aspect-4/3 w-full object-cover"
+          />
+        )}
         {post.artist ? (
           <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-3 rounded-xl bg-white/95 px-4 py-3 shadow-[0_4px_16px_rgba(0,0,0,0.2)] backdrop-blur-md">
             <div className="flex min-w-0 items-center gap-3">
@@ -167,7 +208,7 @@ function MainColumn({
           <button
             type="button"
             onClick={handleLike}
-            className="inline-flex items-center gap-1.5"
+            className="inline-flex cursor-pointer items-center gap-1.5 disabled:opacity-50"
             aria-pressed={liked}
             disabled={toggleLike.isPending}
           >
@@ -182,19 +223,23 @@ function MainColumn({
               {formatCount(likes)}
             </span>
           </button>
-          <span className="inline-flex items-center gap-1.5 text-ink-muted">
+          <button
+            type="button"
+            onClick={handleScrollToComments}
+            className="inline-flex cursor-pointer items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
+          >
             <MessageCircle className="size-5" strokeWidth={1.75} />
             <span className="text-[13px] font-semibold text-ink">
               {post.comments}
             </span>
-          </span>
+          </button>
         </div>
 
         <div className="flex items-center gap-5">
           <button
             type="button"
-            onClick={() => setBookmarked((s) => !s)}
-            className="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
+            onClick={handleBookmark}
+            className="inline-flex cursor-pointer items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
             aria-pressed={bookmarked}
           >
             <Bookmark
@@ -210,7 +255,8 @@ function MainColumn({
           </button>
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
+            onClick={handleShare}
+            className="inline-flex cursor-pointer items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
           >
             <Share2 className="size-5" strokeWidth={1.75} />
             <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink">
@@ -247,7 +293,7 @@ function MainColumn({
       ) : null}
 
       {/* Discussions */}
-      <section className="mt-4 flex flex-col gap-5">
+      <section id="comments" className="mt-4 flex flex-col gap-5">
         <h2 className="font-(family-name:--font-display) text-[18px] font-bold text-ink">
           {t('discussions', { count: post.comments })}
         </h2>
@@ -308,35 +354,37 @@ function Sidebar({
         ) : (
           <ul className="flex flex-col gap-3">
             {featured.map((p) => (
-              <li
-                key={p.id}
-                className="flex items-center gap-3 rounded-xl border border-[rgba(221,192,185,0.4)] bg-white p-2.5"
-              >
-                {p.thumb ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={p.thumb}
-                    alt=""
-                    className="size-14 shrink-0 rounded-md object-cover"
-                  />
-                ) : (
-                  <div className="size-14 shrink-0 rounded-md bg-[#fbf2ee]" />
-                )}
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-[13px] font-bold leading-tight text-ink">
-                    {p.title}
-                  </span>
-                  <span className="font-(family-name:--font-display) text-[13.5px] font-extrabold text-primary">
-                    {p.price.toFixed(2)}
-                  </span>
-                </div>
+              <li key={p.id}>
+                <Link
+                  href={`/products/${p.id}`}
+                  className="group flex items-center gap-3 rounded-xl border border-[rgba(221,192,185,0.4)] bg-white p-2.5 transition-colors hover:border-primary/50 hover:bg-[#fbf2ee]/40"
+                >
+                  {p.thumb ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={p.thumb}
+                      alt=""
+                      className="size-14 shrink-0 rounded-md object-cover"
+                    />
+                  ) : (
+                    <div className="size-14 shrink-0 rounded-md bg-[#fbf2ee]" />
+                  )}
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="truncate text-[13px] font-bold leading-tight text-ink transition-colors group-hover:text-primary">
+                      {p.title}
+                    </span>
+                    <span className="font-(family-name:--font-display) text-[13.5px] font-extrabold text-primary">
+                      {p.price.toFixed(2)}
+                    </span>
+                  </div>
+                </Link>
               </li>
             ))}
           </ul>
         )}
         {post.artist?.username ? (
           <Link
-            href={`/artists/${post.artist.username}`}
+            href={`/artist/${post.artist.username}`}
             className="mt-4 block text-center text-[13px] font-bold text-primary transition-colors hover:text-[#7a3220]"
           >
             {t('viewCollection')}

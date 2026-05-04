@@ -1,45 +1,83 @@
 'use client';
 
 import * as React from 'react';
+import { use } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Hash, Tag, Trash2, UploadCloud, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { AlertTriangle, Check, Hash, Tag, Trash2, UploadCloud, X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import {
+  useDeletePost,
+  usePost,
+  useUpdatePost,
+} from '@/hooks/usePosts';
+import type { ApiError } from '@/types/api';
 
 const MAX_CAPTION = 1000;
 
-/**
- * Demo seed data — matches the design screenshot. Will be replaced
- * by `useQuery(['post', id])` once Release-2 backend is wired up.
- */
-const DEMO_THUMBS = [
-  '/images/artist-profile/product-1.png',
-  '/images/artist-profile/product-2.png',
-  '/images/artist-profile/product-3.png',
-  '/images/artist-profile/product-4.png',
-];
-const DEMO_CAPTION =
-  'The ancient techniques of Delta clay firing are a core part of my heritage. This batch is firing at a steady 900 degrees, bringing out the deep terracotta hues that define our signature aesthetic. Each piece tells a story of the Nile.';
-const DEMO_HASHTAGS = '#NileClay #HandmadeHeritage #PotteryJourney';
-const DEMO_STORE_ITEM = 'Traditional Terracotta Pot v2';
+type PostCategory = 'finished_work' | 'work_in_progress' | 'educational';
 
-export default function EditPostPage() {
+const CATEGORIES: { id: PostCategory; key: string }[] = [
+  { id: 'finished_work', key: 'categoryFinished' },
+  { id: 'work_in_progress', key: 'categoryInProgress' },
+  { id: 'educational', key: 'categoryTutorial' },
+];
+
+interface RouteParams {
+  id: string;
+}
+
+interface ExistingMedia {
+  path: string;
+  url: string;
+}
+
+export default function EditPostPage({
+  params,
+}: {
+  params: Promise<RouteParams>;
+}) {
   const t = useTranslations('posts.edit');
+  const tErrors = useTranslations('errors');
   const locale = useLocale();
   const router = useRouter();
   const fileRef = React.useRef<HTMLInputElement>(null);
 
-  const [existingThumbs, setExistingThumbs] =
-    React.useState<string[]>(DEMO_THUMBS);
+  const { id } = use(params);
+  const postId = Number(id);
+
+  const { data: post, isLoading } = usePost(postId);
+  const updatePost = useUpdatePost(postId);
+  const deletePost = useDeletePost();
+
+  const [existing, setExisting] = React.useState<ExistingMedia[]>([]);
+  const [removedPaths, setRemovedPaths] = React.useState<string[]>([]);
   const [files, setFiles] = React.useState<File[]>([]);
   const [dragActive, setDragActive] = React.useState(false);
-  const [caption, setCaption] = React.useState(DEMO_CAPTION);
-  const [hashtags, setHashtags] = React.useState(DEMO_HASHTAGS);
-  const [storeItem, setStoreItem] = React.useState(DEMO_STORE_ITEM);
+  const [caption, setCaption] = React.useState('');
+  const [category, setCategory] = React.useState<PostCategory>('finished_work');
+  const [hashtags, setHashtags] = React.useState('');
+  const [storeItem, setStoreItem] = React.useState('');
   const [confirmDelete, setConfirmDelete] = React.useState(false);
   const [deleted, setDeleted] = React.useState(false);
+
+  // Hydrate from API once loaded
+  React.useEffect(() => {
+    if (!post) return;
+    setExisting(
+      (post.media_paths ?? []).map((p, i) => ({
+        path: p,
+        url: post.media[i] ?? '',
+      })),
+    );
+    setCaption(post.caption ?? '');
+    if (post.category) setCategory(post.category as PostCategory);
+    setHashtags((post.hashtags ?? []).map((h) => `#${h.replace(/^#/, '')}`).join(' '));
+    setStoreItem(post.product?.title ?? '');
+  }, [post]);
 
   const handleFilesSelected = (picked: FileList | File[] | null) => {
     if (!picked) return;
@@ -51,8 +89,12 @@ export default function EditPostPage() {
 
   const removeFile = (index: number) =>
     setFiles((prev) => prev.filter((_, i) => i !== index));
-  const removeExisting = (index: number) =>
-    setExistingThumbs((prev) => prev.filter((_, i) => i !== index));
+  const removeExisting = (index: number) => {
+    const target = existing[index];
+    if (!target) return;
+    setRemovedPaths((prev) => [...prev, target.path]);
+    setExisting((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const onDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -61,7 +103,50 @@ export default function EditPostPage() {
     handleFilesSelected(e.dataTransfer.files);
   };
 
-  const totalThumbs = existingThumbs.length + files.length;
+  const totalThumbs = existing.length + files.length;
+
+  const parseHashtags = (raw: string): string[] =>
+    raw
+      .split(/[\s,]+/)
+      .map((s) => s.replace(/^#/, '').trim())
+      .filter(Boolean);
+
+  const submit = (status: 'draft' | 'published') => {
+    updatePost.mutate(
+      {
+        caption,
+        category,
+        status,
+        hashtags: parseHashtags(hashtags),
+        media: files,
+        remove_media: removedPaths,
+      },
+      {
+        onSuccess: () => {
+          toast.success(t('updated'));
+          setRemovedPaths([]);
+          setFiles([]);
+          if (status === 'draft') {
+            router.push(`/${locale}/artist/posts`);
+          } else {
+            router.push(`/${locale}/posts/${postId}`);
+          }
+        },
+        onError: (e: unknown) => {
+          const err = e as ApiError;
+          toast.error(err.response?.data?.message ?? tErrors('serverError'));
+        },
+      },
+    );
+  };
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto w-full max-w-[920px] px-4 py-12 sm:px-6 lg:px-8">
+        <div className="h-[600px] animate-pulse rounded-2xl bg-[#fbf2ee]" />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-[920px] px-4 py-12 sm:px-6 lg:px-8">
@@ -131,14 +216,14 @@ export default function EditPostPage() {
 
           {totalThumbs > 0 ? (
             <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {existingThumbs.map((src, i) => (
+              {existing.map((m, i) => (
                 <li
-                  key={`existing-${i}`}
+                  key={`existing-${m.path}`}
                   className="group relative overflow-hidden rounded-md border border-[rgba(221,192,185,0.4)] bg-[#fbf2ee]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={src}
+                    src={m.url}
                     alt=""
                     className="h-24 w-full object-cover"
                   />
@@ -208,6 +293,34 @@ export default function EditPostPage() {
           </div>
         </div>
 
+        {/* Category --------------------------------------------------- */}
+        <div className="mb-7">
+          <p className="mb-3 text-[14px] font-semibold text-ink">
+            {t('categoryLabel')}
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {CATEGORIES.map((c) => {
+              const isActive = category === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCategory(c.id)}
+                  className={cn(
+                    'inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md px-4 text-[13px] font-bold transition-colors',
+                    isActive
+                      ? 'bg-[linear-gradient(170deg,#9b3f25_0%,#bb563b_100%)] text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'border border-[rgba(221,192,185,0.55)] bg-white text-ink hover:bg-[#fbf2ee]',
+                  )}
+                >
+                  {isActive ? <Check className="size-3.5" strokeWidth={2.75} /> : null}
+                  {t(c.key)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Hashtags --------------------------------------------------- */}
         <div className="mb-7">
           <p className="mb-3 text-[14px] font-semibold text-ink">
@@ -269,16 +382,19 @@ export default function EditPostPage() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => router.push(`/${locale}/artist/dashboard`)}
-              className="inline-flex items-center justify-center rounded-md border border-[rgba(221,192,185,0.55)] bg-white px-5 py-2.5 text-[13.5px] font-bold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:bg-[#fbf2ee]"
+              disabled={updatePost.isPending}
+              onClick={() => submit('draft')}
+              className="inline-flex items-center justify-center rounded-md border border-[rgba(221,192,185,0.55)] bg-white px-5 py-2.5 text-[13.5px] font-bold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:bg-[#fbf2ee] disabled:opacity-60"
             >
               {t('saveAsDraft')}
             </button>
             <button
               type="button"
-              className="inline-flex items-center justify-center rounded-md bg-[linear-gradient(170deg,#9b3f25_0%,#bb563b_100%)] px-6 py-2.5 text-[13.5px] font-bold text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-[filter] hover:brightness-105 active:brightness-95"
+              disabled={updatePost.isPending}
+              onClick={() => submit('published')}
+              className="inline-flex items-center justify-center rounded-md bg-[linear-gradient(170deg,#9b3f25_0%,#bb563b_100%)] px-6 py-2.5 text-[13.5px] font-bold text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-[filter] hover:brightness-105 active:brightness-95 disabled:opacity-60"
             >
-              {t('saveChanges')}
+              {updatePost.isPending ? t('saving') : t('saveChanges')}
             </button>
           </div>
         </div>
@@ -287,16 +403,25 @@ export default function EditPostPage() {
       <DeleteConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
+        loading={deletePost.isPending}
         onConfirm={() => {
-          setConfirmDelete(false);
-          setDeleted(true);
+          deletePost.mutate(postId, {
+            onSuccess: () => {
+              setConfirmDelete(false);
+              setDeleted(true);
+            },
+            onError: () => {
+              toast.error(tErrors('serverError'));
+              setConfirmDelete(false);
+            },
+          });
         }}
       />
       <PostDeletedDialog
         open={deleted}
         onOpenChange={(v) => {
           setDeleted(v);
-          if (!v) router.push(`/${locale}/artist/dashboard`);
+          if (!v) router.push(`/${locale}/artist/posts`);
         }}
       />
     </div>
@@ -310,10 +435,12 @@ function DeleteConfirmDialog({
   open,
   onOpenChange,
   onConfirm,
+  loading = false,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onConfirm: () => void;
+  loading?: boolean;
 }) {
   const t = useTranslations('posts.deleteConfirm');
   return (
@@ -345,8 +472,9 @@ function DeleteConfirmDialog({
             </button>
             <button
               type="button"
+              disabled={loading}
               onClick={onConfirm}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-destructive px-5 text-[13px] font-bold text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-[filter] hover:brightness-105"
+              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-md bg-destructive px-5 text-[13px] font-bold text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-[filter] hover:brightness-105 disabled:opacity-60"
             >
               <Trash2 className="size-4" strokeWidth={2} />
               {t('confirm')}

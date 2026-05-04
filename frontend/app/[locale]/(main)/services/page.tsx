@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations, useLocale } from 'next-intl';
 import { ChevronLeft, ChevronRight, Search, Sparkles } from 'lucide-react';
@@ -38,6 +38,8 @@ export default function ServicesPage() {
   const t = useTranslations();
   const locale = useLocale();
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const nf = locale === 'ar' ? 'ar-EG' : 'en-US';
 
   const page = parseInt(searchParams.get('page') ?? '1');
@@ -89,7 +91,9 @@ export default function ServicesPage() {
     if (value) p.set(key, value);
     else p.delete(key);
     p.set('page', '1');
-    window.location.search = p.toString();
+    // Soft navigation — keeps the cached categories query and only refetches
+    // the services list. scroll:false avoids snapping the user back to the top.
+    router.replace(`${pathname}?${p.toString()}`, { scroll: false });
   };
 
   const topCategories = (categoriesData ?? []).slice(0, 4);

@@ -14,6 +14,14 @@ import type { ApiError } from '@/types/api';
 
 const MAX_CAPTION = 1000;
 
+type PostCategory = 'finished_work' | 'work_in_progress' | 'educational';
+
+const CATEGORIES: { id: PostCategory; key: string }[] = [
+  { id: 'finished_work', key: 'categoryFinished' },
+  { id: 'work_in_progress', key: 'categoryInProgress' },
+  { id: 'educational', key: 'categoryTutorial' },
+];
+
 export default function NewPostPage() {
   const t = useTranslations('posts.new');
   const tErrors = useTranslations('errors');
@@ -24,6 +32,7 @@ export default function NewPostPage() {
   const [files, setFiles] = React.useState<File[]>([]);
   const [dragActive, setDragActive] = React.useState(false);
   const [caption, setCaption] = React.useState('');
+  const [category, setCategory] = React.useState<PostCategory>('finished_work');
   const [hashtags, setHashtags] = React.useState('');
   const [storeItem, setStoreItem] = React.useState('');
   const [published, setPublished] = React.useState(false);
@@ -45,6 +54,7 @@ export default function NewPostPage() {
     createPost.mutate(
       {
         caption: caption.trim(),
+        category,
         status,
         hashtags: parseHashtags(hashtags),
         media: files,
@@ -214,6 +224,34 @@ export default function NewPostPage() {
           </div>
         </div>
 
+        {/* Category --------------------------------------------------- */}
+        <div className="mb-7">
+          <p className="mb-3 text-[14px] font-semibold text-ink">
+            {t('categoryLabel')}
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {CATEGORIES.map((c) => {
+              const isActive = category === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCategory(c.id)}
+                  className={cn(
+                    'inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md px-4 text-[13px] font-bold transition-colors',
+                    isActive
+                      ? 'bg-[linear-gradient(170deg,#9b3f25_0%,#bb563b_100%)] text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'border border-[rgba(221,192,185,0.55)] bg-white text-ink hover:bg-[#fbf2ee]',
+                  )}
+                >
+                  {isActive ? <Check className="size-3.5" strokeWidth={2.75} /> : null}
+                  {t(c.key)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Hashtags --------------------------------------------------- */}
         <div className="mb-7">
           <p className="mb-3 text-[14px] font-semibold text-ink">
@@ -266,17 +304,19 @@ export default function NewPostPage() {
         <div className="mt-8 flex flex-wrap items-center justify-end gap-5">
           <button
             type="button"
-            onClick={() => router.push(`/${locale}/artist/dashboard`)}
-            className="text-[14px] font-bold text-ink transition-colors hover:text-primary"
+            disabled={createPost.isPending}
+            onClick={() => submit('draft')}
+            className="text-[14px] font-bold text-ink transition-colors hover:text-primary disabled:opacity-50"
           >
             {t('saveDraft')}
           </button>
           <button
             type="button"
-            onClick={() => setPublished(true)}
-            className="inline-flex items-center justify-center rounded-md bg-[linear-gradient(170deg,#9b3f25_0%,#bb563b_100%)] px-6 py-3 text-[13.5px] font-bold text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-[filter] hover:brightness-105 active:brightness-95"
+            disabled={createPost.isPending}
+            onClick={() => submit('published')}
+            className="inline-flex items-center justify-center rounded-md bg-[linear-gradient(170deg,#9b3f25_0%,#bb563b_100%)] px-6 py-3 text-[13.5px] font-bold text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-[filter] hover:brightness-105 active:brightness-95 disabled:opacity-60"
           >
-            {t('publishPost')}
+            {createPost.isPending ? t('publishing') : t('publishPost')}
           </button>
         </div>
       </section>
@@ -284,6 +324,7 @@ export default function NewPostPage() {
       <PostPublishedDialog
         open={published}
         onOpenChange={setPublished}
+        postId={createdId}
         onReturn={() => router.push(`/${locale}/artist/dashboard`)}
       />
     </div>
@@ -297,10 +338,12 @@ function PostPublishedDialog({
   open,
   onOpenChange,
   onReturn,
+  postId,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onReturn: () => void;
+  postId: number | null;
 }) {
   const t = useTranslations('posts.published');
   return (
@@ -327,7 +370,7 @@ function PostPublishedDialog({
             {t('body')}
           </p>
           <Link
-            href="/feed"
+            href={postId ? `/posts/${postId}` : '/feed'}
             className="mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-[linear-gradient(170deg,#9b3f25_0%,#bb563b_100%)] text-[14px] font-bold text-white shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-[filter] hover:brightness-105"
           >
             {t('viewPost')}

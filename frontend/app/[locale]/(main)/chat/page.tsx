@@ -243,8 +243,16 @@ export default function ChatPage() {
                     >
                       {peerForRow?.name}
                     </p>
+                    {conv.subject ? (
+                      <p className="truncate text-[11px] font-semibold text-primary/80">
+                        {conv.subject}
+                      </p>
+                    ) : null}
                     <p className="truncate text-xs text-ink-muted">
-                      {conv.last_message?.body ?? '—'}
+                      {conv.last_message?.body ??
+                        ((conv.last_message as { attachments?: unknown[] } | undefined)?.attachments?.length
+                          ? t('chat.attachmentPreview')
+                          : t('chat.noMessagesYet'))}
                     </p>
                   </div>
                 </button>

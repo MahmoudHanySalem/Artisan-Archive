@@ -63,6 +63,10 @@ Route::get('shipping/rates', [ShippingController::class, 'rates']);
 
 // ── Release 2 (public reads) ──────────────────────────────────────────────
 Route::get('feed', [PostController::class, 'feed']);
+// Static segments MUST come before the {post} wildcard so Laravel doesn't
+// interpret /posts/liked or /posts/by-ids as a post slug.
+Route::get('posts/liked', [PostController::class, 'likedPosts'])->middleware('auth:sanctum');
+Route::get('posts/by-ids', [PostController::class, 'byIds']);
 Route::get('posts/{post}', [PostController::class, 'show']);
 Route::get('posts/{post}/comments', [PostCommentController::class, 'index']);
 Route::get('curated-artists', [PostController::class, 'curatedArtists']);

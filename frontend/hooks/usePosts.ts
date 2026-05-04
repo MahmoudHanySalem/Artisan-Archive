@@ -48,6 +48,7 @@ export interface PostDTO {
   status: 'draft' | 'published';
   hashtags: string[];
   media: string[];
+  media_paths: string[];
   media_url: string | null;
   mediaType: 'image' | 'video';
   likes: number;
@@ -133,6 +134,47 @@ export function useArtistFeed(artistId: number | null | undefined) {
   });
 }
 
+/**
+ * Posts the authenticated user has liked (their "Favorite Posts").
+ * Backed by the post_likes table on the server, ordered by like recency.
+ */
+export function useLikedPosts() {
+  return useQuery({
+    queryKey: ['liked-posts'],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<PostDTO[]>>('/posts/liked');
+      return data.data;
+    },
+  });
+}
+
+/**
+ * Posts the user has bookmarked locally (the bookmark icon writes
+ * `post_saved_<id>=1` to localStorage). Reads those IDs and hydrates them
+ * via the public /posts/by-ids endpoint.
+ */
+export function useSavedPosts() {
+  return useQuery({
+    queryKey: ['saved-posts'],
+    queryFn: async () => {
+      if (typeof window === 'undefined') return [];
+      const ids: number[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('post_saved_')) {
+          const id = Number(key.slice('post_saved_'.length));
+          if (id) ids.push(id);
+        }
+      }
+      if (ids.length === 0) return [];
+      const { data } = await api.get<ApiResponse<PostDTO[]>>('/posts/by-ids', {
+        params: { ids: ids.join(',') },
+      });
+      return data.data;
+    },
+  });
+}
+
 /* ====================================================================
  * Mutations
  * ================================================================= */
@@ -150,6 +192,8 @@ export function useToggleLike(postId: number) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['feed'] });
       qc.invalidateQueries({ queryKey: ['post', postId] });
+      qc.invalidateQueries({ queryKey: ['liked-posts'] });
+      qc.invalidateQueries({ queryKey: ['buyer-profile'] });
     },
   });
 }
