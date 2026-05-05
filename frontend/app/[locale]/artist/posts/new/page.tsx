@@ -33,30 +33,50 @@ export default function NewPostPage() {
   const [dragActive, setDragActive] = React.useState(false);
   const [caption, setCaption] = React.useState('');
   const [category, setCategory] = React.useState<PostCategory>('finished_work');
-  const [hashtags, setHashtags] = React.useState('');
+  const [tags, setTags] = React.useState<string[]>([]);
+  const [tagInput, setTagInput] = React.useState('');
   const [storeItem, setStoreItem] = React.useState('');
   const [published, setPublished] = React.useState(false);
   const [createdId, setCreatedId] = React.useState<number | null>(null);
 
   const createPost = useCreatePost();
 
-  const parseHashtags = (raw: string): string[] =>
-    raw
-      .split(/[\s,]+/)
-      .map((s) => s.replace(/^#/, '').trim())
-      .filter(Boolean);
+  const addTag = (raw: string) => {
+    const clean = raw.replace(/^#/, '').trim().replace(/\s+/g, '-');
+    if (!clean) return;
+    setTags((prev) => (prev.includes(clean) ? prev : [...prev, clean]));
+  };
+
+  const removeTag = (tag: string) => {
+    setTags((prev) => prev.filter((t) => t !== tag));
+  };
+
+  const onTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addTag(tagInput);
+      setTagInput('');
+    } else if (e.key === 'Backspace' && tagInput === '' && tags.length > 0) {
+      e.preventDefault();
+      removeTag(tags[tags.length - 1]);
+    }
+  };
 
   const submit = (status: 'draft' | 'published') => {
     if (!caption.trim()) {
       toast.error(t('captionRequired'));
       return;
     }
+    // Commit any pending hashtag still typed in the input.
+    const pending = tagInput.replace(/^#/, '').trim().replace(/\s+/g, '-');
+    const finalTags =
+      pending && !tags.includes(pending) ? [...tags, pending] : tags;
     createPost.mutate(
       {
         caption: caption.trim(),
         category,
         status,
-        hashtags: parseHashtags(hashtags),
+        hashtags: finalTags,
         media: files,
         // storeItem is currently a free-text product title — when we wire a
         // product picker, parse it to a real id and pass it here instead.
@@ -83,10 +103,10 @@ export default function NewPostPage() {
 
   const handleFilesSelected = (picked: FileList | File[] | null) => {
     if (!picked) return;
-    const next = Array.from(picked).filter((f) =>
+    const valid = Array.from(picked).find((f) =>
       /image\/(jpeg|png|webp)|video\/mp4/.test(f.type),
     );
-    if (next.length > 0) setFiles((prev) => [...prev, ...next]);
+    if (valid) setFiles([valid]);
   };
 
   const removeFile = (index: number) => {
@@ -159,7 +179,6 @@ export default function NewPostPage() {
             <input
               ref={fileRef}
               type="file"
-              multiple
               accept="image/jpeg,image/png,image/webp,video/mp4"
               className="sr-only"
               onChange={(e) => handleFilesSelected(e.target.files)}
@@ -265,12 +284,39 @@ export default function NewPostPage() {
             />
             <input
               type="text"
-              value={hashtags}
-              onChange={(e) => setHashtags(e.target.value)}
+              value={tagInput}
+              onChange={(e) => setTagInput(e.target.value)}
+              onKeyDown={onTagKeyDown}
+              onBlur={() => {
+                if (tagInput.trim()) {
+                  addTag(tagInput);
+                  setTagInput('');
+                }
+              }}
               placeholder={t('hashtagsPlaceholder')}
               className="h-12 w-full rounded-md border border-transparent bg-[#fbf2ee]/70 ps-11 pe-4 text-[14px] text-ink outline-none transition-colors placeholder:text-ink-muted/80 focus-visible:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/40"
             />
           </div>
+          {tags.length > 0 ? (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {tags.map((tag) => (
+                <li
+                  key={tag}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 ps-2.5 pe-1.5 py-1 text-[12.5px] font-semibold text-primary"
+                >
+                  #{tag}
+                  <button
+                    type="button"
+                    onClick={() => removeTag(tag)}
+                    aria-label={`Remove ${tag}`}
+                    className="inline-flex size-4 items-center justify-center rounded-full text-primary/70 transition-colors hover:bg-primary/15 hover:text-primary"
+                  >
+                    <X className="size-3" strokeWidth={2.5} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <p className="mt-2 text-[12.5px] text-ink-muted">
             {t('hashtagsHint')}
           </p>

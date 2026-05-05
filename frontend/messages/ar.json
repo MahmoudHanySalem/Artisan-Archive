@@ -1086,7 +1086,7 @@
   "myPosts": {
     "title": "منشوراتي",
     "subtitle": "نسّق رحلتك ومسيرة عملك.",
-    "createNew": "+ إنشاء منشور جديد",
+    "createNew": "إنشاء منشور جديد",
     "tabAll": "كل المنشورات",
     "tabPublished": "المنشور",
     "tabDrafts": "المسودات",

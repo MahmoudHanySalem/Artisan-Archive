@@ -18,6 +18,7 @@ import {
   Settings,
   Sparkles,
   Globe,
+  Newspaper,
 } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 
@@ -241,6 +242,10 @@ export default function Navbar() {
                       <DropdownMenuItem onClick={() => go('/artist/services')}>
                         <Briefcase className="size-4" strokeWidth={1.75} />
                         {t('nav.myServices')}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => go('/artist/posts')}>
+                        <Newspaper className="size-4" strokeWidth={1.75} />
+                        {t('nav.myPosts')}
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => go('/artist/wallet')}>
                         <Wallet className="size-4" strokeWidth={1.75} />

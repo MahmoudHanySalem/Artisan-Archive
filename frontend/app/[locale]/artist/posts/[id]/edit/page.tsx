@@ -59,7 +59,8 @@ export default function EditPostPage({
   const [dragActive, setDragActive] = React.useState(false);
   const [caption, setCaption] = React.useState('');
   const [category, setCategory] = React.useState<PostCategory>('finished_work');
-  const [hashtags, setHashtags] = React.useState('');
+  const [tags, setTags] = React.useState<string[]>([]);
+  const [tagInput, setTagInput] = React.useState('');
   const [storeItem, setStoreItem] = React.useState('');
   const [confirmDelete, setConfirmDelete] = React.useState(false);
   const [deleted, setDeleted] = React.useState(false);
@@ -75,16 +76,44 @@ export default function EditPostPage({
     );
     setCaption(post.caption ?? '');
     if (post.category) setCategory(post.category as PostCategory);
-    setHashtags((post.hashtags ?? []).map((h) => `#${h.replace(/^#/, '')}`).join(' '));
+    setTags((post.hashtags ?? []).map((h) => h.replace(/^#/, '')));
     setStoreItem(post.product?.title ?? '');
   }, [post]);
 
+  const addTag = (raw: string) => {
+    const clean = raw.replace(/^#/, '').trim().replace(/\s+/g, '-');
+    if (!clean) return;
+    setTags((prev) => (prev.includes(clean) ? prev : [...prev, clean]));
+  };
+
+  const removeTag = (tag: string) => {
+    setTags((prev) => prev.filter((t) => t !== tag));
+  };
+
+  const onTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addTag(tagInput);
+      setTagInput('');
+    } else if (e.key === 'Backspace' && tagInput === '' && tags.length > 0) {
+      e.preventDefault();
+      removeTag(tags[tags.length - 1]);
+    }
+  };
+
   const handleFilesSelected = (picked: FileList | File[] | null) => {
     if (!picked) return;
-    const next = Array.from(picked).filter((f) =>
+    const valid = Array.from(picked).find((f) =>
       /image\/(jpeg|png|webp)|video\/mp4/.test(f.type),
     );
-    if (next.length > 0) setFiles((prev) => [...prev, ...next]);
+    if (!valid) return;
+    // Only one media slot. Drop any in-progress new file and queue any
+    // existing media for removal so the saved post ends up with just this one.
+    setFiles([valid]);
+    if (existing.length > 0) {
+      setRemovedPaths((prev) => [...prev, ...existing.map((m) => m.path)]);
+      setExisting([]);
+    }
   };
 
   const removeFile = (index: number) =>
@@ -105,19 +134,16 @@ export default function EditPostPage({
 
   const totalThumbs = existing.length + files.length;
 
-  const parseHashtags = (raw: string): string[] =>
-    raw
-      .split(/[\s,]+/)
-      .map((s) => s.replace(/^#/, '').trim())
-      .filter(Boolean);
-
   const submit = (status: 'draft' | 'published') => {
+    const pending = tagInput.replace(/^#/, '').trim().replace(/\s+/g, '-');
+    const finalTags =
+      pending && !tags.includes(pending) ? [...tags, pending] : tags;
     updatePost.mutate(
       {
         caption,
         category,
         status,
-        hashtags: parseHashtags(hashtags),
+        hashtags: finalTags,
         media: files,
         remove_media: removedPaths,
       },
@@ -207,7 +233,6 @@ export default function EditPostPage({
             <input
               ref={fileRef}
               type="file"
-              multiple
               accept="image/jpeg,image/png,image/webp,video/mp4"
               className="sr-only"
               onChange={(e) => handleFilesSelected(e.target.files)}
@@ -334,12 +359,39 @@ export default function EditPostPage({
             />
             <input
               type="text"
-              value={hashtags}
-              onChange={(e) => setHashtags(e.target.value)}
+              value={tagInput}
+              onChange={(e) => setTagInput(e.target.value)}
+              onKeyDown={onTagKeyDown}
+              onBlur={() => {
+                if (tagInput.trim()) {
+                  addTag(tagInput);
+                  setTagInput('');
+                }
+              }}
               placeholder={t('hashtagsPlaceholder')}
               className="h-12 w-full rounded-md border border-transparent bg-[#fbf2ee]/70 ps-11 pe-4 text-[14px] text-ink outline-none transition-colors placeholder:text-ink-muted/80 focus-visible:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/40"
             />
           </div>
+          {tags.length > 0 ? (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {tags.map((tag) => (
+                <li
+                  key={tag}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 ps-2.5 pe-1.5 py-1 text-[12.5px] font-semibold text-primary"
+                >
+                  #{tag}
+                  <button
+                    type="button"
+                    onClick={() => removeTag(tag)}
+                    aria-label={`Remove ${tag}`}
+                    className="inline-flex size-4 items-center justify-center rounded-full text-primary/70 transition-colors hover:bg-primary/15 hover:text-primary"
+                  >
+                    <X className="size-3" strokeWidth={2.5} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <p className="mt-2 text-[12.5px] text-ink-muted">
             {t('hashtagsHint')}
           </p>

@@ -8,6 +8,7 @@ import {
   Edit,
   Heart,
   MessageCircle,
+  Play,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -166,14 +167,38 @@ function PostCard({
     post.media_url ?? post.product?.thumb ?? '/images/artist-profile/profile.png';
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-[rgba(221,192,185,0.4)] bg-white shadow-[0_1px_2px_rgba(30,27,25,0.04)]">
-      <div className="relative">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={cover}
-          alt={post.title ?? post.caption.slice(0, 40)}
-          className="aspect-[4/3] w-full object-cover"
-        />
+    <article className="group relative flex flex-col overflow-hidden rounded-xl border border-[rgba(221,192,185,0.4)] bg-white shadow-[0_1px_2px_rgba(30,27,25,0.04)] transition-shadow hover:shadow-[0_4px_16px_rgba(30,27,25,0.08)]">
+      {/* Clickable overlay — sits behind interactive children */}
+      <Link
+        href={`/posts/${post.id}`}
+        aria-label={post.title ?? post.caption.slice(0, 60)}
+        className="absolute inset-0 z-0"
+      />
+      <div className="relative z-10">
+        {post.mediaType === 'video' ? (
+          <>
+            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+            <video
+              src={cover}
+              muted
+              playsInline
+              preload="metadata"
+              className="aspect-[4/3] w-full object-cover"
+            />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="flex size-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm">
+                <Play className="size-5 fill-white" strokeWidth={0} />
+              </span>
+            </div>
+          </>
+        ) : (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={cover}
+            alt={post.title ?? post.caption.slice(0, 40)}
+            className="aspect-[4/3] w-full object-cover"
+          />
+        )}
         <span
           className={cn(
             'absolute end-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] shadow-[0_1px_2px_rgba(0,0,0,0.06)]',
@@ -190,7 +215,7 @@ function PostCard({
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-4">
+      <div className="relative z-10 flex flex-1 flex-col gap-3 p-4">
         {categoryLabel ? (
           <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-primary">
             {categoryLabel}
@@ -212,9 +237,10 @@ function PostCard({
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="relative z-10 flex items-center gap-1.5">
             <Link
               href={`/artist/posts/${post.id}/edit`}
+              onClick={(e) => e.stopPropagation()}
               className="flex size-8 items-center justify-center rounded-md bg-[#fbf2ee] text-ink-muted transition-colors hover:bg-[#f3e5dd] hover:text-ink"
               aria-label="edit"
             >
@@ -222,7 +248,7 @@ function PostCard({
             </Link>
             <button
               type="button"
-              onClick={onDelete}
+              onClick={(e) => { e.stopPropagation(); onDelete(); }}
               className="flex size-8 items-center justify-center rounded-md bg-[#fbe1d8] text-destructive transition-colors hover:bg-[#f7cbbb]"
               aria-label="delete"
             >
