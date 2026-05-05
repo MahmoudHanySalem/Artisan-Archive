@@ -252,35 +252,76 @@
     background: rgba(221, 192, 185, 0.3);
   }
 
-  /* Sonner toast — cream pill with brand-colored icon badge */
-  .cn-toast {
-    background: var(--background) !important;
-    color: var(--ink) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: var(--radius) !important;
-    padding: 14px 18px !important;
-    box-shadow: 0 8px 28px rgba(30, 27, 25, 0.08) !important;
-    gap: 12px !important;
-    align-items: center !important;
+/* Sonner toast — warm cream, rounded rect */
+
+.cn-toast {
+  background: #FAF7F4 !important;
+  color: #1E1B19 !important;
+  border: 1px solid rgba(30, 27, 25, 0.10) !important;
+  border-radius: 12px !important;
+
+  width: fit-content !important;
+  min-width: 0 !important;
+  max-width: 320px !important;
+
+  padding: 12px 22px 12px 12px !important;
+  box-shadow:
+    0 2px 8px rgba(30, 27, 25, 0.07),
+    0 8px 32px rgba(30, 27, 25, 0.10) !important;
+  gap: 20px !important;                     /* wider icon ↔ text gap */
+  align-items: center !important;
+  overflow: visible !important;
+}
+
+.cn-toast [data-icon] {
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+.cn-toast [data-content] {
+  gap: 2px !important;
+  flex: unset !important;
+  min-width: 0 !important;
+}
+
+.cn-toast [data-title] {
+  color: #1E1B19 !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  line-height: 1.45 !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+}
+
+.cn-toast [data-description] {
+  color: #6B6560 !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+}
+
+.cn-toast [data-close-button] {
+  background: #F0EBE6 !important;
+  color: #6B6560 !important;
+  border-color: rgba(30, 27, 25, 0.12) !important;
+}
+.cn-toast [data-close-button]:hover {
+  background: #E8E0D8 !important;
+}
+
+  /* Custom scrollbar utility */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
   }
-  .cn-toast [data-icon] {
-    margin: 0 !important;
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
   }
-  .cn-toast [data-content] {
-    gap: 2px !important;
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(155, 63, 37, 0.15);
+    border-radius: 10px;
   }
-  .cn-toast [data-title] {
-    color: var(--ink) !important;
-    font-weight: 600 !important;
-    font-size: 14px !important;
-  }
-  .cn-toast [data-description] {
-    color: var(--ink-muted) !important;
-    font-size: 12px !important;
-  }
-  .cn-toast [data-close-button] {
-    background: var(--secondary) !important;
-    color: var(--ink-muted) !important;
-    border-color: var(--border) !important;
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(155, 63, 37, 0.25);
   }
 }

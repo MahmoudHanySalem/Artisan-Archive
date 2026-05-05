@@ -67,9 +67,9 @@ export default function Navbar() {
   const topLinks: NavItem[] = React.useMemo(() => {
     const base: NavItem[] = [
       { href: '/', label: t('nav.discover') },
-      { href: '/feed', label: t('nav.feed') },
       { href: '/products', label: t('nav.marketplace') },
       { href: '/services', label: t('nav.services') },
+      { href: '/feed', label: t('nav.feed') }
     ];
     if (user?.role === 'artist') {
       base.push({ href: '/artist/dashboard', label: t('nav.dashboard') });

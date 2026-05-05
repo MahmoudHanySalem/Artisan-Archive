@@ -12,9 +12,7 @@ interface AuthLayoutProps {
 }
 
 function pickBackground(pathname: string): string {
-  const signupRoutes = ["/register", "/verify-email"];
-  const isSignup = signupRoutes.some((r) => pathname.includes(r));
-  return isSignup ? "/images/auth/create-account-bg.png" : "/images/auth/login-bg.png";
+  return "/images/auth/login-bg.png";
 }
 
 export default function AuthLayout({ children, className }: AuthLayoutProps) {

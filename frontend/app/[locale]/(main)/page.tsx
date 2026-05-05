@@ -57,7 +57,7 @@ export default async function HomePage() {
                   className="pointer-events-none absolute top-0 inset-e-0 h-[92%] w-[61%] rounded-lg bg-[#a8d5db] mt-11"
                 />
 
-                <div className="absolute inset-s-0 bottom-0 h-[70%] w-[44%] overflow-hidden rounded-lg shadow-card">
+                <div className="absolute inset-s-0 bottom-5 h-[70%] w-[44%] overflow-hidden rounded-lg shadow-card">
                   <Image
                     src="/images/home/hero.png"
                     alt=""
@@ -116,7 +116,7 @@ export default async function HomePage() {
 
       {/* From the Workshops, Today */}
       <section>
-        <Container>
+        <Container className='px-0 sm:px-0 lg:px-0'>
           <div className="relative overflow-hidden rounded-lg bg-secondary px-6 py-12 sm:px-12 sm:py-16 lg:py-20">
             <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-10">
               <div className="flex flex-col items-start gap-5 text-start">

@@ -165,7 +165,7 @@ export default function SearchDropdown({ className }: { className?: string }) {
 
       {/* Dropdown */}
       {open && (hasResults || noResults) ? (
-        <div className="absolute top-full mt-2 inset-s-0 z-[100] w-full min-w-[340px] overflow-hidden rounded-xl border border-[rgba(221,192,185,0.35)] bg-white shadow-[0_8px_30px_rgba(0,0,0,0.1)]">
+        <div className="absolute top-full mt-2 inset-s-0 z-[100] w-full min-w-[340px] max-h-[min(80vh,540px)] overflow-y-auto rounded-xl border border-[rgba(221,192,185,0.35)] bg-white shadow-[0_8px_30px_rgba(0,0,0,0.1)] custom-scrollbar">
           {noResults ? (
             <div className="px-5 py-6 text-center text-[13px] text-ink-muted">
               {t('common.noResults')}
