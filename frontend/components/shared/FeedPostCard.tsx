@@ -25,7 +25,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useToggleLike, type PostDTO } from '@/hooks/usePosts';
+import { useToggleLike, useToggleFollow, type PostDTO } from '@/hooks/usePosts';
 
 export type FeedPost = PostDTO;
 export type FeedPostBadge = NonNullable<PostDTO['badge']>;
@@ -49,12 +49,15 @@ export function FeedPostCard({
     if (typeof window === 'undefined') return false;
     return localStorage.getItem(`post_saved_${post.id}`) === '1';
   });
+  const [following, setFollowing] = React.useState(post.artist?.following ?? false);
   const toggleLike = useToggleLike(post.id);
+  const toggleFollow = useToggleFollow(post.artist?.username ?? '');
 
   React.useEffect(() => {
     setLiked(post.liked);
     setLikes(post.likes);
-  }, [post.liked, post.likes]);
+    setFollowing(post.artist?.following ?? false);
+  }, [post.liked, post.likes, post.artist?.following]);
 
   const handleLike = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -92,11 +95,45 @@ export function FeedPostCard({
     qc.invalidateQueries({ queryKey: ['saved-posts'] });
   };
 
+  const postUrl = () =>
+    `${window.location.origin}/${window.location.pathname.split('/')[1]}/posts/${post.id}`;
+
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
-    const url = `${window.location.origin}/${window.location.pathname.split('/')[1]}/posts/${post.id}`;
+    const url = postUrl();
     navigator.clipboard.writeText(url).then(() => toast.success(t('linkCopied')));
+  };
+
+  const handleMenuShare = () => {
+    const url = postUrl();
+    if (typeof navigator.share === 'function') {
+      navigator.share({ url }).catch(() => {
+        navigator.clipboard.writeText(url).then(() => toast.success(t('linkCopied')));
+      });
+    } else {
+      navigator.clipboard.writeText(url).then(() => toast.success(t('linkCopied')));
+    }
+  };
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(postUrl()).then(() => toast.success(t('linkCopied')));
+  };
+
+  const handleFollow = () => {
+    if (!post.artist) return;
+    const next = !following;
+    setFollowing(next);
+    toggleFollow.mutate(next, {
+      onSuccess: () => {
+        toast.success(
+          next
+            ? t('followedArtist', { name: post.artist!.name })
+            : t('unfollowedArtist', { name: post.artist!.name }),
+        );
+      },
+      onError: () => setFollowing(!next),
+    });
   };
 
   const artistName = post.artist?.name ?? '—';
@@ -151,39 +188,41 @@ export function FeedPostCard({
 
         <div className="flex items-center gap-2">
           {post.badge ? <Badge kind={post.badge} /> : null}
-          {onReport ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <button
-                    type="button"
-                    aria-label="post options"
-                    className="inline-flex size-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-[#fbf2ee] hover:text-ink"
-                  />
-                }
-              >
-                <MoreHorizontal className="size-5" strokeWidth={1.75} />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={6} className="w-44">
-                <DropdownMenuItem>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label="post options"
+                  className="inline-flex size-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-[#fbf2ee] hover:text-ink"
+                />
+              }
+            >
+              <MoreHorizontal className="size-5" strokeWidth={1.75} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={6} className="w-48">
+              {post.artist ? (
+                <DropdownMenuItem onClick={handleFollow} disabled={toggleFollow.isPending}>
                   <UserPlus className="size-4" strokeWidth={1.75} />
-                  {t('menuFollow')}
+                  {following ? t('menuUnfollow') : t('menuFollow')}
                 </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <Share2 className="size-4" strokeWidth={1.75} />
-                  {t('menuShare')}
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <Copy className="size-4" strokeWidth={1.75} />
-                  {t('menuCopyLink')}
-                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuItem onClick={handleMenuShare}>
+                <Share2 className="size-4" strokeWidth={1.75} />
+                {t('menuShare')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleCopyLink}>
+                <Copy className="size-4" strokeWidth={1.75} />
+                {t('menuCopyLink')}
+              </DropdownMenuItem>
+              {onReport ? (
                 <DropdownMenuItem variant="destructive" onClick={onReport}>
                   <Flag className="size-4" strokeWidth={1.75} />
                   {t('menuReport')}
                 </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
