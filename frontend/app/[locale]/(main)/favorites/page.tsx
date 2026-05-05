@@ -15,14 +15,16 @@ import {
 import { Link } from '@/i18n/navigation';
 import Container from '@/components/shared/Container';
 import AccountSidebar from '@/components/shared/AccountSidebar';
+import { FeedPostCard } from '@/components/shared/FeedPostCard';
 import { useFavorites, useToggleFavorite } from '@/hooks/useFavorites';
+import { useSavedPosts } from '@/hooks/usePosts';
 import { useCart } from '@/hooks/useCart';
 import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/utils';
 import type { Product, ArtistService } from '@/types/models';
 import type { ApiError } from '@/types/api';
 
-type Tab = 'products' | 'services';
+type Tab = 'products' | 'services' | 'saved';
 
 export default function FavoritesPage() {
   return (
@@ -36,10 +38,12 @@ function FavoritesInner() {
   const t = useTranslations();
   const locale = useLocale();
   const { data, isLoading } = useFavorites();
+  const { data: savedPosts, isLoading: isSavedLoading } = useSavedPosts();
   const [tab, setTab] = useState<Tab>('products');
 
   const products = data?.products ?? [];
   const services = data?.services ?? [];
+  const savedPostsList = savedPosts ?? [];
 
   const tabs: { key: Tab; label: string; count: number }[] = [
     {
@@ -51,6 +55,11 @@ function FavoritesInner() {
       key: 'services',
       label: t('favorites.servicesTab'),
       count: services.length,
+    },
+    {
+      key: 'saved',
+      label: t('favorites.savedTab'),
+      count: savedPostsList.length,
     },
   ];
 
@@ -104,13 +113,11 @@ function FavoritesInner() {
             </div>
 
             {/* Grid */}
-            {isLoading ? (
-              <SkeletonGrid tab={tab} />
-            ) : tab === 'products' ? (
-              products.length === 0 ? (
-                <EmptyState
-                  text={t('favorites.emptyProductsBody')}
-                />
+            {tab === 'products' ? (
+              isLoading ? (
+                <SkeletonGrid tab={tab} />
+              ) : products.length === 0 ? (
+                <EmptyState text={t('favorites.emptyProductsBody')} />
               ) : (
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                   {products.map((p) => (
@@ -118,12 +125,26 @@ function FavoritesInner() {
                   ))}
                 </div>
               )
-            ) : services.length === 0 ? (
-              <EmptyState text={t('favorites.emptyServicesBody')} />
+            ) : tab === 'services' ? (
+              isLoading ? (
+                <SkeletonGrid tab={tab} />
+              ) : services.length === 0 ? (
+                <EmptyState text={t('favorites.emptyServicesBody')} />
+              ) : (
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {services.map((s) => (
+                    <FavServiceCard key={s.id} service={s} locale={locale} />
+                  ))}
+                </div>
+              )
+            ) : isSavedLoading ? (
+              <SkeletonGrid tab={tab} />
+            ) : savedPostsList.length === 0 ? (
+              <EmptyState text={t('favorites.emptySavedBody')} />
             ) : (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {services.map((s) => (
-                  <FavServiceCard key={s.id} service={s} locale={locale} />
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                {savedPostsList.map((p) => (
+                  <FeedPostCard key={p.id} post={p} compact />
                 ))}
               </div>
             )}

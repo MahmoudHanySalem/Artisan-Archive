@@ -66,6 +66,7 @@ export default function Navbar() {
   const topLinks: NavItem[] = React.useMemo(() => {
     const base: NavItem[] = [
       { href: '/', label: t('nav.discover') },
+      { href: '/feed', label: t('nav.feed') },
       { href: '/products', label: t('nav.marketplace') },
       { href: '/services', label: t('nav.services') },
     ];
@@ -300,7 +301,7 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className="font-(family-name:--font-display) text-xl font-extrabold uppercase text-primary"
                 >
-                  Artisan
+                  HandMadeHub
                 </Link>
               </div>
 

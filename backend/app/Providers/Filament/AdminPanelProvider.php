@@ -59,7 +59,7 @@ class AdminPanelProvider extends PanelProvider
                 Authenticate::class,
             ])
             ->authGuard('web')
-            ->brandName('Artisan Admin');
+            ->brandName('Handmade Hub Admin');
     }
 
     public function register(): void

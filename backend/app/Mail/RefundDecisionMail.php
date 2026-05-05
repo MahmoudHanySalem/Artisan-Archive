@@ -22,7 +22,7 @@ class RefundDecisionMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Refund Request ' . ucfirst($this->data['status'] ?? 'Updated') . ' — Artisan',
+            subject: 'Refund Request ' . ucfirst($this->data['status'] ?? 'Updated') . ' — Handmade Hub',
         );
     }
 

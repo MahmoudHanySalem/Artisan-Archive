@@ -469,12 +469,10 @@ export default function OrderDetailPage({
                   label={t('orders.shippingFee')}
                   value={`${fmt(shippingFee)} ${t('common.currency')}`}
                 />
-                {tax > 0 ? (
-                  <SummaryRow
-                    label={t('orders.artisanalTax')}
-                    value={`${fmt(tax)} ${t('common.currency')}`}
-                  />
-                ) : null}
+                <SummaryRow
+                  label={t('orders.artisanalTax')}
+                  value={`${fmt(tax)} ${t('common.currency')}`}
+                />
                 <div className="h-px bg-[rgba(221,192,185,0.4)]" />
                 <div className="flex items-baseline justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink">

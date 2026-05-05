@@ -19,10 +19,12 @@ import {
 import { Link } from '@/i18n/navigation';
 import api from '@/lib/axios';
 import Container from '@/components/shared/Container';
+import { FeedPostCard } from '@/components/shared/FeedPostCard';
+import type { PostDTO } from '@/hooks/usePosts';
 import { cn } from '@/lib/utils';
 import type { ApiResponse } from '@/types/api';
 
-type Tab = 'products' | 'services' | 'reviews';
+type Tab = 'products' | 'services' | 'posts' | 'reviews';
 
 interface LocalizedName {
   ar?: string;
@@ -102,10 +104,12 @@ interface BuyerProfile {
   is_artist: boolean;
   favorite_products: FavoriteProduct[];
   favorite_services: FavoriteService[];
+  favorite_posts: PostDTO[];
   reviews: BuyerReview[];
   stats: {
     favorite_products: number;
     favorite_services: number;
+    favorite_posts: number;
     total_reviews: number;
   };
 }
@@ -188,6 +192,11 @@ export default function BuyerProfilePage({
       key: 'services',
       label: t('buyerProfile.favoriteServices'),
       count: data.stats.favorite_services,
+    },
+    {
+      key: 'posts',
+      label: t('buyerProfile.favoritePosts'),
+      count: data.stats.favorite_posts ?? 0,
     },
     {
       key: 'reviews',
@@ -313,6 +322,18 @@ export default function BuyerProfilePage({
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {data.favorite_services.map((s) => (
                 <ServiceCard key={s.id} service={s} locale={locale} t={t} />
+              ))}
+            </div>
+          )
+        ) : null}
+
+        {activeTab === 'posts' ? (
+          (data.favorite_posts ?? []).length === 0 ? (
+            <EmptyBox text={t('buyerProfile.noPosts')} />
+          ) : (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              {(data.favorite_posts ?? []).map((p) => (
+                <FeedPostCard key={p.id} post={p} compact />
               ))}
             </div>
           )

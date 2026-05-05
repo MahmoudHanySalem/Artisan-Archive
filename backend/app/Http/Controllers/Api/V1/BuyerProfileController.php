@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Helpers\ImageHelper;
 use App\Models\ArtistService;
 use App\Models\Favorite;
+use App\Models\Post;
 use App\Models\Product;
 use App\Models\ProductReview;
 use App\Models\User;
@@ -45,6 +46,17 @@ class BuyerProfileController extends ApiController
             ->limit(50)
             ->get();
 
+        // Posts the buyer has liked, ordered by like recency.
+        $likedPosts = Post::query()
+            ->select('posts.*')
+            ->join('post_likes', 'post_likes.post_id', '=', 'posts.id')
+            ->where('post_likes.user_id', $user->id)
+            ->where('posts.status', 'published')
+            ->with(['artist:id,name,username,avatar', 'linkedProduct.images'])
+            ->orderByDesc('post_likes.created_at')
+            ->limit(50)
+            ->get();
+
         $favoriteProducts = $productFavorites
             ->filter(fn ($f) => $f->favoritable !== null)
             ->map(fn ($f) => $this->productResource($f->favoritable))
@@ -54,6 +66,14 @@ class BuyerProfileController extends ApiController
             ->filter(fn ($f) => $f->favoritable !== null)
             ->map(fn ($f) => $this->serviceResource($f->favoritable))
             ->values();
+
+        // Reuse PostController's resource serializer so this matches the
+        // shape FeedPostCard already consumes.
+        $viewerId = optional(auth('sanctum')->user())->id;
+        $postCtrl = app(PostController::class);
+        $favoritePosts = $likedPosts->map(
+            fn (Post $p) => $postCtrl->resource($p, $viewerId)
+        )->values();
 
         return $this->success([
             'id'          => $user->id,
@@ -74,6 +94,7 @@ class BuyerProfileController extends ApiController
             ] : null,
             'favorite_products' => $favoriteProducts,
             'favorite_services' => $favoriteServices,
+            'favorite_posts'    => $favoritePosts,
             'reviews' => $reviews->map(fn ($r) => [
                 'id'         => $r->id,
                 'rating'     => $r->rating,
@@ -93,6 +114,7 @@ class BuyerProfileController extends ApiController
             'stats' => [
                 'favorite_products' => $favoriteProducts->count(),
                 'favorite_services' => $favoriteServices->count(),
+                'favorite_posts'    => $favoritePosts->count(),
                 'total_reviews'     => $reviews->count(),
             ],
         ]);

@@ -4,6 +4,7 @@ import * as React from 'react';
 import {
   LayoutGrid,
   MessageCircle,
+  Newspaper,
   Package,
   Settings,
   Wallet,
@@ -29,6 +30,7 @@ export default function ArtistSidebar() {
     { href: '/artist/wallet', label: t('nav.wallet'), icon: Wallet },
     { href: '/artist/products', label: t('nav.myProducts'), icon: Package },
     { href: '/artist/services', label: t('nav.myServices'), icon: Wrench },
+    { href: '/artist/posts', label: t('nav.myPosts'), icon: Newspaper },
     { href: '/chat', label: t('nav.chat'), icon: MessageCircle },
     { href: '/profile?tab=personal', label: t('nav.settings'), icon: Settings },
   ];

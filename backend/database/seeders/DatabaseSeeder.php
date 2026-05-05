@@ -41,6 +41,7 @@ class DatabaseSeeder extends Seeder
             CommissionSeeder::class,
             DisputeSeeder::class,
             NotificationSeeder::class,
+            PostsSeeder::class,
         ]);
     }
 }

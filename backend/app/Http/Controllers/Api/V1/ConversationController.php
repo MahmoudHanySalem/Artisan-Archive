@@ -14,13 +14,35 @@ class ConversationController extends ApiController
     {
         $user = $request->user();
 
-        $conversations = Conversation::where('buyer_id', $user->id)
-            ->orWhere('artist_id', $user->id)
-            ->with(['buyer', 'artist', 'lastMessage'])
+        // Only direct conversations are surfaced here. Commission/order
+        // threads live on their respective detail pages so the global
+        // chat list stays focused on person-to-person messaging.
+        $rows = Conversation::where('type', 'direct')
+            ->where(function ($q) use ($user) {
+                $q->where('buyer_id', $user->id)->orWhere('artist_id', $user->id);
+            })
+            ->with(['buyer', 'artist', 'lastMessage.attachments'])
             ->orderByDesc('updated_at')
-            ->paginate(20);
+            ->get();
 
-        return $this->paginated($conversations);
+        $payload = $rows->map(function (Conversation $c) {
+            return [
+                'id'           => $c->id,
+                'type'         => $c->type,
+                'reference_id' => $c->reference_id,
+                'subject'      => null, // direct chats have no subject
+                'buyer_id'     => $c->buyer_id,
+                'artist_id'    => $c->artist_id,
+                'buyer'        => $this->userBrief($c->buyer),
+                'artist'       => $this->userBrief($c->artist),
+                // lastMessage is HasMany(latest+limit 1) — flatten to a single object.
+                'last_message' => $c->lastMessage->first(),
+                'created_at'   => $c->created_at,
+                'updated_at'   => $c->updated_at,
+            ];
+        });
+
+        return $this->success($payload);
     }
 
     /**

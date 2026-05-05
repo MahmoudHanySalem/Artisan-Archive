@@ -206,6 +206,9 @@ export interface CommissionNegotiation {
 
 export interface Conversation {
   id: number;
+  type?: 'direct' | 'commission' | 'order';
+  reference_id?: number;
+  subject?: string | null;
   buyer_id: number;
   artist_id: number;
   last_message_at?: string;

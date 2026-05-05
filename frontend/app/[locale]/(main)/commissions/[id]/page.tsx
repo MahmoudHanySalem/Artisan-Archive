@@ -309,13 +309,18 @@ export default function CommissionDetailPage({
     : commission.buyer?.id;
   const canAccept = lastSenderId !== user?.id;
 
+  // Stepper position. Each value is the index of the stage the user is
+  // CURRENTLY on (rendered as "active" → highlighted but not filled).
+  // Anything with index < currentStage renders as "complete" (solid fill).
+  // Setting `completed` to 4 (past the last index 3) fills all four circles.
   const STAGE_INDEX: Record<string, number> = {
     pending: 0,
     negotiating: 0,
-    in_progress: 1, // Awaiting Payment
-    accepted: 1,    // Paid
-    delivered: 2,
-    completed: 3,
+    in_progress: 1,        // offer accepted — buyer is on "Accepted & Paid", needs to pay
+    accepted: 2,           // payment confirmed — past the paid step, awaiting "Delivered"
+    revision_requested: 2, // still pre-delivery
+    delivered: 3,          // artist delivered — awaiting buyer confirmation on "Completed"
+    completed: 4,          // every step done → all four circles filled
     declined: -1,
     disputed: -1,
   };
