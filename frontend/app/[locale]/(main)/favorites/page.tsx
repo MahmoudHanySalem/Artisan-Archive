@@ -17,14 +17,14 @@ import Container from '@/components/shared/Container';
 import AccountSidebar from '@/components/shared/AccountSidebar';
 import { FeedPostCard } from '@/components/shared/FeedPostCard';
 import { useFavorites, useToggleFavorite } from '@/hooks/useFavorites';
-import { useLikedPosts, useSavedPosts } from '@/hooks/usePosts';
+import { useSavedPosts } from '@/hooks/usePosts';
 import { useCart } from '@/hooks/useCart';
 import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/utils';
 import type { Product, ArtistService } from '@/types/models';
 import type { ApiError } from '@/types/api';
 
-type Tab = 'products' | 'services' | 'posts' | 'saved';
+type Tab = 'products' | 'services' | 'saved';
 
 export default function FavoritesPage() {
   return (
@@ -38,13 +38,11 @@ function FavoritesInner() {
   const t = useTranslations();
   const locale = useLocale();
   const { data, isLoading } = useFavorites();
-  const { data: likedPosts, isLoading: isLikedLoading } = useLikedPosts();
   const { data: savedPosts, isLoading: isSavedLoading } = useSavedPosts();
   const [tab, setTab] = useState<Tab>('products');
 
   const products = data?.products ?? [];
   const services = data?.services ?? [];
-  const favoritePosts = likedPosts ?? [];
   const savedPostsList = savedPosts ?? [];
 
   const tabs: { key: Tab; label: string; count: number }[] = [
@@ -57,11 +55,6 @@ function FavoritesInner() {
       key: 'services',
       label: t('favorites.servicesTab'),
       count: services.length,
-    },
-    {
-      key: 'posts',
-      label: t('favorites.postsTab'),
-      count: favoritePosts.length,
     },
     {
       key: 'saved',
@@ -141,18 +134,6 @@ function FavoritesInner() {
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {services.map((s) => (
                     <FavServiceCard key={s.id} service={s} locale={locale} />
-                  ))}
-                </div>
-              )
-            ) : tab === 'posts' ? (
-              isLikedLoading ? (
-                <SkeletonGrid tab={tab} />
-              ) : favoritePosts.length === 0 ? (
-                <EmptyState text={t('favorites.emptyPostsBody')} />
-              ) : (
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                  {favoritePosts.map((p) => (
-                    <FeedPostCard key={p.id} post={p} compact />
                   ))}
                 </div>
               )

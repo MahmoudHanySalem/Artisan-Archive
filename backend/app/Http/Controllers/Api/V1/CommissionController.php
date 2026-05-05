@@ -201,15 +201,20 @@ class CommissionController extends ApiController
             ]);
         }
 
-        // Notify buyer of artist's response
-        $buyer = User::find($commission->buyer_id);
-        if ($buyer) {
+        // Notify the OTHER party of the response. Negotiation is two-way
+        // (either buyer or artist can act), so the recipient is whoever
+        // didn't perform the action — never the actor themselves.
+        $recipientId = (int) $user->id === (int) $commission->buyer_id
+            ? $commission->artist_id
+            : $commission->buyer_id;
+        $recipient = User::find($recipientId);
+        if ($recipient) {
             $actionText = match ($data['action']) {
                 'accept'        => 'accepted',
                 'decline'       => 'declined',
                 'counter_offer' => 'sent a counter-offer for',
             };
-            $this->notificationService->send($buyer, 'commission_response', [
+            $this->notificationService->send($recipient, 'commission_response', [
                 'title'         => 'Commission Updated',
                 'body'          => "{$user->name} {$actionText} your commission: {$commission->title}",
                 'commission_id' => $commission->id,

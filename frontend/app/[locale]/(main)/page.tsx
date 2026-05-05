@@ -114,6 +114,125 @@ export default async function HomePage() {
         </Container>
       </section>
 
+      {/* From the Workshops, Today */}
+      <section>
+        <Container>
+          <div className="relative overflow-hidden rounded-lg bg-secondary px-6 py-12 sm:px-12 sm:py-16 lg:py-20">
+            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-10">
+              <div className="flex flex-col items-start gap-5 text-start">
+                <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                  <span
+                    aria-hidden
+                    className="relative inline-flex size-2 items-center justify-center"
+                  >
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-success/60" />
+                    <span className="relative inline-flex size-2 rounded-full bg-success" />
+                  </span>
+                  {t('home.feedSectionEyebrow')}
+                </span>
+                <h2 className="heading-display text-4xl leading-[1.05] text-ink sm:text-5xl">
+                  {t('home.feedSectionTitle1')}
+                  <br />
+                  <span className="text-primary">
+                    {t('home.feedSectionTitle2')}
+                  </span>
+                </h2>
+                <p className="max-w-md text-sm leading-relaxed text-ink-muted sm:text-base">
+                  {t('home.feedSectionBody')}
+                </p>
+                <Link
+                  href="/feed"
+                  className={cn(
+                    buttonVariants({ variant: 'default', size: 'lg' }),
+                    'gap-2'
+                  )}
+                >
+                  {t('home.feedSectionCta')}
+                  <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={2.5} />
+                </Link>
+              </div>
+
+              <div className="relative mx-auto h-[420px] w-full max-w-md sm:h-[460px] lg:max-w-none">
+                {/* Card 1 — top-left */}
+                <article className="absolute top-0 inset-s-0 w-[58%] -rotate-6 overflow-hidden rounded-lg bg-card p-3 shadow-card ring-1 ring-border/60">
+                  <header className="mb-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="grid size-7 place-items-center rounded-full bg-accent-teal/15 text-[10px] font-bold text-accent-teal">
+                        AR
+                      </span>
+                      <span className="text-xs font-semibold text-ink">Amina R.</span>
+                    </div>
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                      {t('home.feedCardLiveNow')}
+                    </span>
+                  </header>
+                  <div className="aspect-square overflow-hidden rounded-md bg-linear-to-br from-[#a8d5db] via-[#7fb8c0] to-[#3d6e76]" />
+                  <p className="mt-2 truncate text-[11px] italic text-ink-muted">
+                    “{t('home.feedCard1Caption')}”
+                  </p>
+                </article>
+
+                {/* Card 2 — bottom-center, in front */}
+                <article className="absolute bottom-0 inset-s-[24%] z-10 w-[58%] rotate-2 overflow-hidden rounded-lg bg-card p-3 shadow-card-hover ring-1 ring-border/60">
+                  <header className="mb-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="grid size-7 place-items-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">
+                        FH
+                      </span>
+                      <span className="text-xs font-semibold text-ink">Fatima H.</span>
+                    </div>
+                    <span className="text-[10px] text-ink-muted">
+                      {t('home.feedCardHoursAgo', { hours: 4 })}
+                    </span>
+                  </header>
+                  <div className="relative aspect-square overflow-hidden rounded-md">
+                    <Image
+                      src="/images/home/Curator's Selection/product 2.png"
+                      alt=""
+                      fill
+                      sizes="(min-width: 1024px) 220px, 50vw"
+                      className="object-cover"
+                      aria-hidden
+                    />
+                  </div>
+                  <p className="mt-2 truncate text-[11px] italic text-ink-muted">
+                    “{t('home.feedCard2Caption')}”
+                  </p>
+                </article>
+
+                {/* Card 3 — top-right */}
+                <article className="absolute top-[14%] inset-e-0 w-[52%] rotate-6 overflow-hidden rounded-lg bg-card p-3 shadow-card ring-1 ring-border/60">
+                  <header className="mb-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="grid size-7 place-items-center rounded-full bg-warning/15 text-[10px] font-bold text-warning">
+                        TM
+                      </span>
+                      <span className="text-xs font-semibold text-ink">Tariq M.</span>
+                    </div>
+                    <span className="text-[10px] text-ink-muted">
+                      {t('home.feedCardHoursAgo', { hours: 2 })}
+                    </span>
+                  </header>
+                  <div className="relative aspect-square overflow-hidden rounded-md">
+                    <Image
+                      src="/images/home/Curator's Selection/product 4.png"
+                      alt=""
+                      fill
+                      sizes="(min-width: 1024px) 200px, 50vw"
+                      className="object-cover"
+                      aria-hidden
+                    />
+                  </div>
+                  <p className="mt-2 truncate text-[11px] italic text-ink-muted">
+                    “{t('home.feedCard3Caption')}”
+                  </p>
+                </article>
+              </div>
+            </div>
+          </div>
+        </Container>
+      </section>
+
       {/* Your Vision CTA Band */}
       <section>
         <Container>

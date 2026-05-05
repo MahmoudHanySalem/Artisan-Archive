@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Helpers\ImageHelper;
-use App\Models\CommissionRequest;
 use App\Models\Conversation;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -15,30 +14,23 @@ class ConversationController extends ApiController
     {
         $user = $request->user();
 
-        $rows = Conversation::where('buyer_id', $user->id)
-            ->orWhere('artist_id', $user->id)
+        // Only direct conversations are surfaced here. Commission/order
+        // threads live on their respective detail pages so the global
+        // chat list stays focused on person-to-person messaging.
+        $rows = Conversation::where('type', 'direct')
+            ->where(function ($q) use ($user) {
+                $q->where('buyer_id', $user->id)->orWhere('artist_id', $user->id);
+            })
             ->with(['buyer', 'artist', 'lastMessage.attachments'])
             ->orderByDesc('updated_at')
             ->get();
 
-        // Pre-fetch commission titles in one query so commission-type
-        // conversations can carry a `subject` (e.g. "Custom oak desk").
-        // Without this, two commission threads with the same peer look identical.
-        $commissionIds = $rows->where('type', 'commission')->pluck('reference_id')->unique()->all();
-        $commissionTitles = $commissionIds
-            ? CommissionRequest::whereIn('id', $commissionIds)->pluck('title', 'id')
-            : collect();
-
-        $payload = $rows->map(function (Conversation $c) use ($commissionTitles) {
-            $subject = $c->type === 'commission'
-                ? ($commissionTitles[$c->reference_id] ?? null)
-                : null;
-
+        $payload = $rows->map(function (Conversation $c) {
             return [
                 'id'           => $c->id,
                 'type'         => $c->type,
                 'reference_id' => $c->reference_id,
-                'subject'      => $subject,
+                'subject'      => null, // direct chats have no subject
                 'buyer_id'     => $c->buyer_id,
                 'artist_id'    => $c->artist_id,
                 'buyer'        => $this->userBrief($c->buyer),

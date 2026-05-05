@@ -251,4 +251,36 @@
     height: 1px;
     background: rgba(221, 192, 185, 0.3);
   }
+
+  /* Sonner toast — cream pill with brand-colored icon badge */
+  .cn-toast {
+    background: var(--background) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius) !important;
+    padding: 14px 18px !important;
+    box-shadow: 0 8px 28px rgba(30, 27, 25, 0.08) !important;
+    gap: 12px !important;
+    align-items: center !important;
+  }
+  .cn-toast [data-icon] {
+    margin: 0 !important;
+  }
+  .cn-toast [data-content] {
+    gap: 2px !important;
+  }
+  .cn-toast [data-title] {
+    color: var(--ink) !important;
+    font-weight: 600 !important;
+    font-size: 14px !important;
+  }
+  .cn-toast [data-description] {
+    color: var(--ink-muted) !important;
+    font-size: 12px !important;
+  }
+  .cn-toast [data-close-button] {
+    background: var(--secondary) !important;
+    color: var(--ink-muted) !important;
+    border-color: var(--border) !important;
+  }
 }

@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 import type { ApiResponse, Pagination } from '@/types/api';
 import type { ArtistService, Category } from '@/types/models';
 
-const PER_PAGE = 6;
+const PER_PAGE = 8;
 
 function buildPageList(current: number, last: number): (number | 'ellipsis')[] {
   if (last <= 5) return Array.from({ length: last }, (_, i) => i + 1);
@@ -203,10 +203,10 @@ export default function ServicesPage() {
                 badge={i === 0 ? 'verified' : i === 1 ? 'popular' : null}
               />
             ))}
-            <CustomCraftCta />
             {services.slice(5).map((s) => (
               <MarketplaceServiceCard key={s.id} service={s} />
             ))}
+            <CustomCraftCta />
           </div>
         )}
 

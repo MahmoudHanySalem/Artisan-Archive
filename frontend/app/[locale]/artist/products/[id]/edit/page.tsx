@@ -5,9 +5,9 @@ import { useTranslations, useLocale } from 'next-intl';
 import { useRouter, useParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import Image from 'next/image';
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { ArrowLeft, Trash2, X } from 'lucide-react';
 
 import { Link } from '@/i18n/navigation';
 import api from '@/lib/axios';
@@ -28,6 +28,8 @@ interface FormData {
   status: 'draft' | 'active';
 }
 
+const MAX_PRODUCT_IMAGES = 4;
+
 export default function EditProductPage() {
   const t = useTranslations();
   const locale = useLocale();
@@ -36,6 +38,7 @@ export default function EditProductPage() {
   const productId = params.id as string;
   const fileRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
 
   const { data: product, isLoading: productLoading } = useQuery({
     queryKey: ['product', productId],
@@ -91,10 +94,9 @@ export default function EditProductPage() {
       };
       await api.put(`/products/${productId}`, payload);
 
-      const files = fileRef.current?.files;
-      if (files && files.length > 0) {
+      if (pendingFiles.length > 0) {
         const formData = new FormData();
-        Array.from(files).forEach((f) => formData.append('images[]', f));
+        pendingFiles.forEach((f) => formData.append('images[]', f));
         await api.post(`/products/${productId}/images`, formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
@@ -102,6 +104,7 @@ export default function EditProductPage() {
     },
     onSuccess: () => {
       toast.success(t('artist.productUpdated'));
+      setPendingFiles([]);
       queryClient.invalidateQueries({ queryKey: ['artist-products'] });
       queryClient.invalidateQueries({ queryKey: ['product', productId] });
       router.push(`/${locale}/artist/products`);
@@ -120,6 +123,33 @@ export default function EditProductPage() {
     onError: (e: ApiError) =>
       toast.error(e.response?.data?.message ?? t('errors.serverError')),
   });
+
+  const existingCount = product?.images?.length ?? 0;
+  const totalAfterUpload = existingCount + pendingFiles.length;
+  const remainingSlots = Math.max(0, MAX_PRODUCT_IMAGES - existingCount - pendingFiles.length);
+
+  const handleAddFiles = (picked: FileList | null) => {
+    if (!picked) return;
+    const next = Array.from(picked).filter((f) => /image\/(jpeg|png|webp)/.test(f.type));
+    if (next.length === 0) return;
+    const accepted = next.slice(0, remainingSlots);
+    const dropped = next.length - accepted.length;
+    if (dropped > 0) {
+      toast.error(t('artist.tooManyImages', { max: MAX_PRODUCT_IMAGES }));
+    }
+    if (accepted.length > 0) setPendingFiles((prev) => [...prev, ...accepted]);
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
+  const handleDeleteExisting = (imageId: number) => {
+    // The product must keep at least one image — deletion is blocked when
+    // it's the last one and no replacements are queued.
+    if (existingCount + pendingFiles.length <= 1) {
+      toast.error(t('artist.minOneImage'));
+      return;
+    }
+    deleteImageMutation.mutate(imageId);
+  };
 
   const selectBaseClass =
     'h-12 w-full rounded-sm border border-transparent bg-input-fill px-4 text-sm text-ink outline-none transition-colors focus-visible:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/40';
@@ -238,7 +268,9 @@ export default function EditProductPage() {
 
         {product.images && product.images.length > 0 ? (
           <div className="flex flex-col gap-2">
-            <Label variant="caps">{t('artist.currentImages')}</Label>
+            <Label variant="caps">
+              {t('artist.currentImages')} ({totalAfterUpload}/{MAX_PRODUCT_IMAGES})
+            </Label>
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
               {product.images.map((img) => (
                 <div
@@ -254,7 +286,7 @@ export default function EditProductPage() {
                   />
                   <button
                     type="button"
-                    onClick={() => deleteImageMutation.mutate(img.id)}
+                    onClick={() => handleDeleteExisting(img.id)}
                     className="absolute inset-e-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-sm bg-destructive/90 text-white opacity-0 shadow-sm transition-opacity group-hover:opacity-100 hover:bg-destructive"
                     aria-label={t('common.delete')}
                   >
@@ -266,17 +298,51 @@ export default function EditProductPage() {
           </div>
         ) : null}
 
-        <div className="flex flex-col gap-2">
-          <Label variant="caps">{t('artist.addMoreImages')}</Label>
-          <input
-            ref={fileRef}
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp"
-            className="block w-full rounded-sm border border-transparent bg-input-fill px-4 py-3 text-sm text-ink-muted file:me-3 file:rounded-sm file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:uppercase file:tracking-wider file:text-white hover:file:bg-primary/90"
-          />
-          <p className="text-xs text-ink-muted">{t('artist.fileUploadHint')}</p>
-        </div>
+        {remainingSlots > 0 ? (
+          <div className="flex flex-col gap-2">
+            <Label variant="caps">
+              {t('artist.addMoreImages')} ({t('artist.remainingSlots', { count: remainingSlots })})
+            </Label>
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => handleAddFiles(e.target.files)}
+              className="block w-full rounded-sm border border-transparent bg-input-fill px-4 py-3 text-sm text-ink-muted file:me-3 file:rounded-sm file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:uppercase file:tracking-wider file:text-white hover:file:bg-primary/90"
+            />
+            <p className="text-xs text-ink-muted">{t('artist.fileUploadHint')}</p>
+          </div>
+        ) : null}
+
+        {pendingFiles.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            <Label variant="caps">{t('artist.pendingUploads')}</Label>
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+              {pendingFiles.map((file, i) => (
+                <div
+                  key={`${file.name}-${i}`}
+                  className="group relative aspect-square overflow-hidden rounded-md border border-border/60 bg-muted"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={URL.createObjectURL(file)}
+                    alt={file.name}
+                    className="size-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setPendingFiles((prev) => prev.filter((_, idx) => idx !== i))}
+                    className="absolute inset-e-1.5 top-1.5 inline-flex size-7 items-center justify-center rounded-sm bg-ink/80 text-white shadow-sm transition-colors hover:bg-ink"
+                    aria-label={t('common.delete')}
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         <Button
           type="submit"

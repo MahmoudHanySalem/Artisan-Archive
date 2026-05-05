@@ -238,12 +238,15 @@ export default function ProductDetailPage({
       <div className="flex flex-col gap-16 py-10 sm:py-14">
         {/* Top: Gallery + Info */}
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-          {/* Gallery */}
+          {/* Gallery — layout adapts to actual image count (1 to 4). */}
           <div className="grid grid-cols-3 gap-3">
             <button
               type="button"
               onClick={() => openLightbox(0)}
-              className="group relative col-span-2 aspect-square overflow-hidden rounded-lg bg-[#f1e6df]"
+              className={cn(
+                'group relative aspect-square overflow-hidden rounded-lg bg-[#f1e6df]',
+                sideImages.length === 0 ? 'col-span-3' : 'col-span-2',
+              )}
             >
               {heroImage ? (
                 <Image
@@ -251,7 +254,11 @@ export default function ProductDetailPage({
                   alt={product.title}
                   fill
                   priority
-                  sizes="(max-width: 1024px) 66vw, 33vw"
+                  sizes={
+                    sideImages.length === 0
+                      ? '(max-width: 1024px) 100vw, 50vw'
+                      : '(max-width: 1024px) 66vw, 33vw'
+                  }
                   className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
                 />
               ) : (
@@ -261,19 +268,17 @@ export default function ProductDetailPage({
               )}
             </button>
 
-            <div className="flex flex-col gap-3">
-              {Array.from({ length: 3 }).map((_, idx) => {
-                const img = sideImages[idx];
-                const isLastWithExtra = idx === 2 && extraCount > 0;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => openLightbox(img ? idx + 1 : 0)}
-                    disabled={!img && !isLastWithExtra}
-                    className="group relative aspect-square overflow-hidden rounded-lg bg-[#f1e6df]"
-                  >
-                    {img ? (
+            {sideImages.length > 0 ? (
+              <div className="flex flex-col gap-3">
+                {sideImages.map((img, idx) => {
+                  const isLastWithExtra = idx === sideImages.length - 1 && extraCount > 0;
+                  return (
+                    <button
+                      key={img.id ?? idx}
+                      type="button"
+                      onClick={() => openLightbox(idx + 1)}
+                      className="group relative aspect-square overflow-hidden rounded-lg bg-[#f1e6df]"
+                    >
                       <Image
                         src={img.url}
                         alt=""
@@ -281,16 +286,16 @@ export default function ProductDetailPage({
                         sizes="(max-width: 1024px) 33vw, 16vw"
                         className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                       />
-                    ) : null}
-                    {isLastWithExtra ? (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/55 text-sm font-bold text-white">
-                        {t('products.moreImages', { count: extraCount })}
-                      </div>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
+                      {isLastWithExtra ? (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/55 text-sm font-bold text-white">
+                          {t('products.moreImages', { count: extraCount })}
+                        </div>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
 
           {/* Info column */}

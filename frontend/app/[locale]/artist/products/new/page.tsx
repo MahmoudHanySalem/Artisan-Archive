@@ -33,6 +33,8 @@ interface FormData {
   status: 'draft' | 'active';
 }
 
+const MAX_PRODUCT_IMAGES = 4;
+
 export default function NewProductPage() {
   const t = useTranslations();
   const locale = useLocale();
@@ -95,7 +97,16 @@ export default function NewProductPage() {
   const handleFilesSelected = (picked: FileList | File[] | null) => {
     if (!picked) return;
     const next = Array.from(picked).filter((f) => /image\/(jpeg|png|webp)/.test(f.type));
-    if (next.length > 0) setFiles((prev) => [...prev, ...next]);
+    if (next.length === 0) return;
+    setFiles((prev) => {
+      const remaining = Math.max(0, MAX_PRODUCT_IMAGES - prev.length);
+      const accepted = next.slice(0, remaining);
+      const dropped = next.length - accepted.length;
+      if (dropped > 0) {
+        toast.error(t('artist.tooManyImages', { max: MAX_PRODUCT_IMAGES }));
+      }
+      return accepted.length > 0 ? [...prev, ...accepted] : prev;
+    });
   };
 
   const removeFile = (index: number) => {
@@ -131,7 +142,13 @@ export default function NewProductPage() {
       </div>
 
       <form
-        onSubmit={handleSubmit((v) => productMutation.mutate(v))}
+        onSubmit={handleSubmit((v) => {
+          if (files.length === 0) {
+            toast.error(t('artist.imageRequired'));
+            return;
+          }
+          productMutation.mutate(v);
+        })}
         className="flex flex-col gap-6"
       >
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -203,55 +220,60 @@ export default function NewProductPage() {
             </SectionCard>
 
             {/* Product Images */}
-            <SectionCard icon={ImagePlus} title={t('artist.productImages')}>
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragActive(true);
-                }}
-                onDragLeave={() => setDragActive(false)}
-                onDrop={onDrop}
-                onClick={() => fileRef.current?.click()}
-                className={cn(
-                  'flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed bg-[#fbf2ee]/60 px-6 py-12 text-center transition-colors',
-                  dragActive
-                    ? 'border-primary bg-[#fbf2ee]'
-                    : 'border-[rgba(155,63,37,0.28)] hover:border-primary/60',
-                )}
-              >
-                <span className="flex size-14 items-center justify-center rounded-full bg-[#f3dcd2]">
-                  <UploadCloud
-                    className="size-6 text-primary"
-                    strokeWidth={1.75}
-                  />
-                </span>
-                <div className="flex flex-col gap-1">
-                  <p className="text-[15px] font-bold text-ink">
-                    {t('artist.uploadHighRes')}
-                  </p>
-                  <p className="text-[12.5px] text-ink-muted">
-                    {t('artist.uploadHint')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    fileRef.current?.click();
+            <SectionCard
+              icon={ImagePlus}
+              title={`${t('artist.productImages')} (${files.length}/${MAX_PRODUCT_IMAGES})`}
+            >
+              {files.length < MAX_PRODUCT_IMAGES ? (
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragActive(true);
                   }}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-[rgba(221,192,185,0.6)] bg-white px-4 py-2 text-[12px] font-bold uppercase tracking-[0.14em] text-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:bg-[#fbf2ee]"
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={onDrop}
+                  onClick={() => fileRef.current?.click()}
+                  className={cn(
+                    'flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed bg-[#fbf2ee]/60 px-6 py-12 text-center transition-colors',
+                    dragActive
+                      ? 'border-primary bg-[#fbf2ee]'
+                      : 'border-[rgba(155,63,37,0.28)] hover:border-primary/60',
+                  )}
                 >
-                  {t('artist.browseFiles')}
-                </button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  multiple
-                  accept="image/jpeg,image/png,image/webp"
-                  className="sr-only"
-                  onChange={(e) => handleFilesSelected(e.target.files)}
-                />
-              </div>
+                  <span className="flex size-14 items-center justify-center rounded-full bg-[#f3dcd2]">
+                    <UploadCloud
+                      className="size-6 text-primary"
+                      strokeWidth={1.75}
+                    />
+                  </span>
+                  <div className="flex flex-col gap-1">
+                    <p className="text-[15px] font-bold text-ink">
+                      {t('artist.uploadHighRes')}
+                    </p>
+                    <p className="text-[12.5px] text-ink-muted">
+                      {t('artist.uploadImageRange', { max: MAX_PRODUCT_IMAGES })}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileRef.current?.click();
+                    }}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-[rgba(221,192,185,0.6)] bg-white px-4 py-2 text-[12px] font-bold uppercase tracking-[0.14em] text-primary shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:bg-[#fbf2ee]"
+                  >
+                    {t('artist.browseFiles')}
+                  </button>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    onChange={(e) => handleFilesSelected(e.target.files)}
+                  />
+                </div>
+              ) : null}
 
               {files.length > 0 ? (
                 <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">

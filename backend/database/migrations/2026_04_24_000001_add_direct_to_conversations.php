@@ -19,11 +19,21 @@ return new class extends Migration
 
     public function down(): void
     {
+        // Drop foreign keys that might depend on the unique index
+        Schema::table('messages', function (Blueprint $table) {
+            $table->dropForeign(['conversation_id']);
+        });
+
         Schema::table('conversations', function (Blueprint $table) {
             $table->dropUnique(['buyer_id', 'artist_id', 'type', 'reference_id']);
             $table->unique(['type', 'reference_id']);
         });
 
         DB::statement("ALTER TABLE conversations MODIFY COLUMN type ENUM('order', 'commission') NOT NULL DEFAULT 'commission'");
+
+        // Recreate foreign keys
+        Schema::table('messages', function (Blueprint $table) {
+            $table->foreign('conversation_id')->references('id')->on('conversations')->cascadeOnDelete();
+        });
     }
 };
