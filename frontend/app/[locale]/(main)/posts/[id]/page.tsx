@@ -142,26 +142,19 @@ function MainColumn({
   return (
     <div className="flex flex-col gap-6">
       {/* Hero */}
-      <div className="relative overflow-hidden rounded-2xl bg-[#1e1b19] shadow-[0_2px_8px_rgba(30,27,25,0.06)]">
-        {post.mediaType === 'video' && post.media_url && /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(post.media_url) ? (
-          // eslint-disable-next-line jsx-a11y/media-has-caption
-          <video
-            src={post.media_url}
-            controls
-            playsInline
-            preload="metadata"
-            className="aspect-4/3 w-full object-cover"
-          />
-        ) : (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={heroSrc}
-            alt={post.title ?? post.caption.slice(0, 60)}
-            className="aspect-4/3 w-full object-cover"
-          />
-        )}
-        {post.artist ? (
-          <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-3 rounded-xl bg-white/95 px-4 py-3 shadow-[0_4px_16px_rgba(0,0,0,0.2)] backdrop-blur-md">
+      {(() => {
+        const isVideo =
+          post.mediaType === 'video' &&
+          post.media_url &&
+          /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(post.media_url);
+
+        const artistCard = post.artist ? (
+          <div
+            className={cn(
+              'flex items-center justify-between gap-3 rounded-xl bg-white/95 px-4 py-3 shadow-[0_4px_16px_rgba(0,0,0,0.2)] backdrop-blur-md',
+              isVideo ? 'mt-3' : 'absolute inset-x-4 bottom-4',
+            )}
+          >
             <div className="flex min-w-0 items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -199,8 +192,38 @@ function MainColumn({
               {following ? t('following') : t('follow')}
             </button>
           </div>
-        ) : null}
-      </div>
+        ) : null;
+
+        if (isVideo) {
+          return (
+            <div>
+              <div className="overflow-hidden rounded-2xl bg-[#1e1b19] shadow-[0_2px_8px_rgba(30,27,25,0.06)]">
+                {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+                <video
+                  src={post.media_url!}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="aspect-4/3 w-full object-contain"
+                />
+              </div>
+              {artistCard}
+            </div>
+          );
+        }
+
+        return (
+          <div className="relative overflow-hidden rounded-2xl bg-[#1e1b19] shadow-[0_2px_8px_rgba(30,27,25,0.06)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={heroSrc}
+              alt={post.title ?? post.caption.slice(0, 60)}
+              className="aspect-4/3 w-full object-cover"
+            />
+            {artistCard}
+          </div>
+        );
+      })()}
 
       {/* Action row */}
       <div className="flex items-center justify-between">

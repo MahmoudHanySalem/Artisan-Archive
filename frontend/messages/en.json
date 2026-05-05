@@ -1090,7 +1090,7 @@
   "myPosts": {
     "title": "My Posts",
     "subtitle": "Curate your journey and process.",
-    "createNew": "+ Create New Post",
+    "createNew": "Create New Post",
     "tabAll": "All Posts",
     "tabPublished": "Published",
     "tabDrafts": "Drafts",
