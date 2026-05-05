@@ -145,7 +145,7 @@ export default function ChatbotWidget() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label={t('chatbot.title')}
-        className="inline-flex size-14 items-center justify-center rounded-full bg-gradient-to-b from-[#9b3f25] to-[#bb563b] text-white shadow-[0_12px_32px_rgba(155,63,37,0.35)] transition hover:scale-[1.03] hover:shadow-[0_16px_40px_rgba(155,63,37,0.4)]"
+        className="inline-flex size-14 items-center cursor-pointer justify-center rounded-full bg-gradient-to-b from-[#9b3f25] to-[#bb563b] text-white shadow-[0_12px_32px_rgba(155,63,37,0.35)] transition hover:scale-[1.03] hover:shadow-[0_16px_40px_rgba(155,63,37,0.4)]"
       >
         {open ? (
           <X className="size-5" strokeWidth={1.75} />

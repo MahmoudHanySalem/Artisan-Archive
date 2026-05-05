@@ -8,6 +8,7 @@ import {
 
 import api from '@/lib/axios';
 import type { ApiResponse } from '@/types/api';
+import type { Product, ArtistService } from '@/types/models';
 
 /* ====================================================================
  * API DTOs (mirrors PostController::resource on the backend)
@@ -308,6 +309,28 @@ export function useUpdatePost(postId: number) {
       qc.invalidateQueries({ queryKey: ['post', postId] });
       qc.invalidateQueries({ queryKey: ['artist-posts'] });
     },
+  });
+}
+
+export function useMyProducts() {
+  return useQuery({
+    queryKey: ['my-products'],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<Product[]>>('/artist/products');
+      return data.data;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useMyServices() {
+  return useQuery({
+    queryKey: ['my-services'],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<ArtistService[]>>('/artist/services');
+      return data.data;
+    },
+    staleTime: 5 * 60 * 1000,
   });
 }
 

@@ -393,15 +393,13 @@ function FavServiceCard({
         {service.artist ? (
           <div className="flex items-center gap-2 text-[12px]">
             <div className="relative size-5 overflow-hidden rounded-full bg-[#fbf2ee]">
-              {service.artist.avatar ? (
-                <Image
-                  src={service.artist.avatar}
-                  alt={service.artist.name}
-                  fill
-                  className="object-cover"
-                  sizes="20px"
-                />
-              ) : null}
+              <Image
+                src={service.artist.avatar ?? '/images/artist-profile/profile.png'}
+                alt={service.artist.name}
+                fill
+                className="object-cover"
+                sizes="20px"
+              />
             </div>
             <span className="text-ink-muted">
               {t('buyerProfile.byArtistLower', { name: service.artist.name })}

@@ -30,6 +30,8 @@ import { useToggleLike, useToggleFollow, type PostDTO } from '@/hooks/usePosts';
 export type FeedPost = PostDTO;
 export type FeedPostBadge = NonNullable<PostDTO['badge']>;
 
+const FEED_CAPTION_LIMIT = 1000;
+
 export function FeedPostCard({
   post,
   onReport,
@@ -229,11 +231,13 @@ export function FeedPostCard({
       {/* Caption ----------------------------------------------- */}
       <p
         className={cn(
-          'pointer-events-none relative leading-relaxed text-ink',
+          'pointer-events-none relative whitespace-pre-wrap leading-relaxed text-ink',
           compact ? 'px-4 pt-2 pb-3 text-[13px]' : 'px-6 pt-3 pb-4 text-[14px]',
         )}
       >
-        {post.caption}
+        {post.caption.length > FEED_CAPTION_LIMIT
+          ? `${post.caption.slice(0, FEED_CAPTION_LIMIT)}...`
+          : post.caption}
       </p>
 
       {/* Media -------------------------------------------------- */}
@@ -338,7 +342,11 @@ function ProductOverlay({
   product: NonNullable<PostDTO['product']>;
 }) {
   return (
-    <div className="absolute bottom-3 start-3 flex items-center gap-3 rounded-lg bg-white/95 p-2 pe-4 shadow-[0_4px_14px_rgba(30,27,25,0.12)] backdrop-blur-sm">
+    <Link
+      href={`/products/${product.id}`}
+      onClick={(e) => e.stopPropagation()}
+      className="pointer-events-auto absolute bottom-3 inset-s-3 z-10 flex items-center gap-3 rounded-lg bg-white/95 p-2 pe-4 shadow-[0_4px_14px_rgba(30,27,25,0.12)] backdrop-blur-sm transition-opacity hover:opacity-90"
+    >
       {product.thumb ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -357,7 +365,7 @@ function ProductOverlay({
           {product.status}
         </span>
       </div>
-    </div>
+    </Link>
   );
 }
 

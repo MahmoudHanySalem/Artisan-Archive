@@ -16,7 +16,7 @@ class StorePostRequest extends FormRequest
     {
         return [
             'title'             => ['nullable', 'string', 'max:255'],
-            'caption'           => ['required', 'string', 'max:5000'],
+            'caption'           => ['required', 'string', 'max:20000'],
             'category'          => ['nullable', Rule::in(['finished_work', 'work_in_progress', 'educational'])],
             'type'              => ['nullable', Rule::in(['image', 'video', 'text'])],
             'status'            => ['nullable', Rule::in(['draft', 'published'])],

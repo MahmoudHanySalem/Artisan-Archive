@@ -17,7 +17,7 @@ class UpdatePostRequest extends FormRequest
     {
         return [
             'title'             => ['nullable', 'string', 'max:255'],
-            'caption'           => ['sometimes', 'required', 'string', 'max:5000'],
+            'caption'           => ['sometimes', 'required', 'string', 'max:20000'],
             'category'          => ['nullable', Rule::in(['finished_work', 'work_in_progress', 'educational'])],
             'status'            => ['nullable', Rule::in(['draft', 'published'])],
             'hashtags'          => ['nullable', 'array', 'max:30'],

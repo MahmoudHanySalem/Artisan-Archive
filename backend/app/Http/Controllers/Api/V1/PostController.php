@@ -67,16 +67,18 @@ class PostController extends ApiController
      */
     public function show(Request $request, Post $post): JsonResponse
     {
+        $authUser = auth('sanctum')->user();
+
         if ($post->status !== 'published') {
-            $owner = $request->user() && $request->user()->id === $post->artist_id;
-            if (! $owner && ! ($request->user() && $request->user()->isAdmin())) {
+            $owner = $authUser && $authUser->id === $post->artist_id;
+            if (! $owner && ! ($authUser && $authUser->isAdmin())) {
                 return $this->notFound('Post not found.');
             }
         }
 
         $post->load(['artist.artistProfile', 'linkedProduct.images', 'comments.user']);
 
-        $userId = optional(auth('sanctum')->user())->id;
+        $userId = optional($authUser)->id;
         $data   = $this->resource($post, $userId, withComments: true);
 
         // recommended products by the same artist (for the "Featured in this post" sidebar)

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import {
   ShoppingBag,
   Bell,
@@ -94,13 +95,23 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-[6px]">
-      <nav className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:h-20 sm:gap-6 sm:px-8">
+      <nav className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 sm:h-20 sm:gap-6">
         {/* Brand */}
         <Link
           href="/"
-          className="shrink-0 font-(family-name:--font-display) text-lg font-extrabold uppercase tracking-[0.02em] text-primary sm:text-2xl"
+          className="flex shrink-0 items-center gap-2"
         >
-          Artisan
+          <Image
+            src="/images/brand/logo.svg"
+            alt="Artisan logo"
+            width={80}
+            height={80}
+            className="size-20"
+            priority
+          />
+          <span className="font-(family-name:--font-display) text-lg font-extrabold uppercase tracking-[0.02em] text-primary sm:text-2xl">
+            Artisan
+          </span>
         </Link>
 
         {/* Desktop nav */}
