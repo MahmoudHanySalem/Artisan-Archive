@@ -53,7 +53,7 @@ export default async function LocaleLayout({
       dir={dir}
       className={`${beVietnamPro.variable} ${manrope.variable} ${tajawal.variable}`}
     >
-      <body className="min-h-screen flex flex-col bg-background text-foreground antialiased">
+      <body className="min-h-screen flex flex-col bg-background text-foreground antialiased" suppressHydrationWarning>
         <NextIntlClientProvider messages={messages}>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>

@@ -530,7 +530,7 @@ export default function CommissionDetailPage({
                             </p>
                           ) : null}
                           {n.attachments && n.attachments.length > 0 ? (
-                            <div className="mt-3 grid grid-cols-2 gap-2">
+                            <div className="mt-3">
                               {n.attachments.map((src, i) => (
                                 <a
                                   key={i}
@@ -750,7 +750,7 @@ export default function CommissionDetailPage({
 
             {commission.artist ? (
               <Link
-                href={`/buyer/${commission.artist.username ?? ''}`}
+                href={`/artist/${commission.artist.username ?? ''}`}
                 className="flex flex-col gap-1 rounded-lg border border-border/60 bg-card p-5 shadow-card transition-shadow hover:shadow-lg"
               >
                 <span className="label-caps">{t('auth.artist')}</span>

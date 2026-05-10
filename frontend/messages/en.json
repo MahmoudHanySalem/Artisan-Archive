@@ -275,7 +275,9 @@
     "commissionsYouMightLike": "Commissions You Might Like",
     "limitedCommissions": "Limited Commissions",
     "byMaster": "by {name}",
-    "exploreAllCommissions": "Explore All Commissions"
+    "exploreAllCommissions": "Explore All Commissions",
+    "selectGovernorate": "Select your governorate",
+    "deliveryEstimate": "{min}–{max} business days"
   },
   "checkout": {
     "title": "Checkout",

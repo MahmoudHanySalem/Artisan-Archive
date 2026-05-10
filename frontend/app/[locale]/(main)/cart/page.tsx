@@ -16,6 +16,13 @@ import { useTranslations, useLocale } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Link } from '@/i18n/navigation';
 import { useCart } from '@/hooks/useCart';
 import api from '@/lib/axios';
@@ -27,12 +34,34 @@ import type { ArtistService } from '@/types/models';
 
 const COMMISSION_RATE = 0.1;
 
+interface ShippingRate {
+  governorate: string;
+  governorate_ar: string;
+  cost: number;
+  delivery_days_min: number;
+  delivery_days_max: number;
+}
+
 export default function CartPage() {
   const t = useTranslations();
   const locale = useLocale();
   const { cart, isLoading, updateItem, removeItem } = useCart();
   const items = cart?.items ?? [];
 
+  const [selectedGovernorate, setSelectedGovernorate] = React.useState('');
+  const { data: shippingRates = [] } = useQuery<ShippingRate[]>({
+    queryKey: ['shipping-rates'],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<ShippingRate[]>>(
+        '/shipping/rates'
+      );
+      return data.data;
+    },
+    staleTime: 30 * 60 * 1000,
+  });
+  const selectedRate =
+    shippingRates.find((r) => r.governorate === selectedGovernorate) ?? null;
+  const shippingCost = selectedRate?.cost ?? 0;
   const nf = locale === 'ar' ? 'ar-EG' : 'en-US';
   const fmt = (n: number) => n.toLocaleString(nf);
 
@@ -107,9 +136,8 @@ export default function CartPage() {
       (sum, item) => sum + (item.product?.price ?? 0) * item.quantity,
       0
     );
-  const shipping = 0;
   const commission = Math.round(subtotal * COMMISSION_RATE);
-  const total = subtotal + shipping + commission;
+  const total = subtotal + shippingCost + commission;
 
   return (
     <Container>
@@ -283,50 +311,54 @@ export default function CartPage() {
                     {fmt(subtotal)} {t('common.currency')}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-ink-muted">
-                    {t('cart.shippingCourier')}
-                  </span>
-                  <span className="font-semibold text-ink">
-                    {shipping === 0
-                      ? t('cart.free')
-                      : `${fmt(shipping)} ${t('common.currency')}`}
-                  </span>
-                  <Select
-                    value={selectedGovernorate}
-                    onValueChange={(value) =>
-                      setSelectedGovernorate(value ?? '')
-                    }
-                  >
-                    <SelectTrigger className="h-10 bg-[#fbf2ee]">
-                      <SelectValue
-                        placeholder={t('cart.selectGovernorate')}
-                      />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-60">
-                      {shippingRates.map((r) => (
-                        <SelectItem key={r.governorate} value={r.governorate}>
-                          {locale === 'ar' ? r.governorate_ar : r.governorate}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] text-ink-muted">
-                      {selectedRate
-                        ? t('cart.deliveryEstimate', {
-                            min: selectedRate.delivery_days_min,
-                            max: selectedRate.delivery_days_max,
-                          })
-                        : ' '}
+                <div className="flex items-center justify-between text-ink-muted">
+                  <span>{t('cart.shippingCourier')}</span>
+                  {selectedRate ? (
+                    <span className="font-semibold text-ink">
+                      {shippingCost === 0
+                        ? t('cart.free')
+                        : `${fmt(shippingCost)} ${t('common.currency')}`}
+                    </span>
+                  ) : (
+                    <span className="text-xs italic">
+                      {t('cart.selectGovernorate')}
+                    </span>
+                  )}
+                </div>
+                <Select
+                  value={selectedGovernorate}
+                  onValueChange={(value) =>
+                    setSelectedGovernorate(value ?? '')
+                  }
+                >
+                  <SelectTrigger className="h-10 bg-[#fbf2ee]">
+                    <SelectValue
+                      placeholder={t('cart.selectGovernorate')}
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-60">
+                    {shippingRates.map((r) => (
+                      <SelectItem key={r.governorate} value={r.governorate}>
+                        {locale === 'ar' ? r.governorate_ar : r.governorate}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {selectedRate ? (
+                  <div className="flex items-center justify-between text-[11px] text-ink-muted">
+                    <span>
+                      {t('cart.deliveryEstimate', {
+                        min: selectedRate.delivery_days_min,
+                        max: selectedRate.delivery_days_max,
+                      })}
                     </span>
                     <span className="font-semibold text-ink">
-                      {selectedRate
-                        ? `${fmt(shippingCost)} ${t('common.currency')}`
-                        : '—'}
+                      {shippingCost === 0
+                        ? t('cart.free')
+                        : `${fmt(shippingCost)} ${t('common.currency')}`}
                     </span>
                   </div>
-                </div>
+                ) : null}
               </div>
 
               <div className="h-px bg-[rgba(221,192,185,0.3)]" />

@@ -15,10 +15,11 @@ import {
 } from 'lucide-react';
 
 import { toast } from 'sonner';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { Link, useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+import api from '@/lib/axios';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,10 +48,7 @@ export function FeedPostCard({
   const qc = useQueryClient();
   const [liked, setLiked] = React.useState(post.liked);
   const [likes, setLikes] = React.useState(post.likes);
-  const [bookmarked, setBookmarked] = React.useState(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem(`post_saved_${post.id}`) === '1';
-  });
+  const [bookmarked, setBookmarked] = React.useState(post.saved);
   const [following, setFollowing] = React.useState(post.artist?.following ?? false);
   const toggleLike = useToggleLike(post.id);
   const toggleFollow = useToggleFollow(post.artist?.username ?? '');
@@ -58,8 +56,9 @@ export function FeedPostCard({
   React.useEffect(() => {
     setLiked(post.liked);
     setLikes(post.likes);
+    setBookmarked(post.saved);
     setFollowing(post.artist?.following ?? false);
-  }, [post.liked, post.likes, post.artist?.following]);
+  }, [post.liked, post.likes, post.saved, post.artist?.following]);
 
   const handleLike = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -82,19 +81,30 @@ export function FeedPostCard({
     router.push(`/posts/${post.id}#comments`);
   };
 
+  const toggleSave = useMutation({
+    mutationFn: async (save: boolean) => {
+      if (save) {
+        await api.post(`/posts/${post.id}/save`);
+      } else {
+        await api.delete(`/posts/${post.id}/save`);
+      }
+    },
+    onSuccess: (_data, save) => {
+      toast.success(save ? t('saved') : t('unsaved'));
+      qc.invalidateQueries({ queryKey: ['saved-posts'] });
+    },
+    onError: () => {
+      setBookmarked((prev) => !prev);
+      toast.error('Failed to save post');
+    },
+  });
+
   const handleBookmark = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
     const next = !bookmarked;
     setBookmarked(next);
-    if (next) {
-      localStorage.setItem(`post_saved_${post.id}`, '1');
-      toast.success(t('saved'));
-    } else {
-      localStorage.removeItem(`post_saved_${post.id}`);
-      toast(t('unsaved'));
-    }
-    qc.invalidateQueries({ queryKey: ['saved-posts'] });
+    toggleSave.mutate(next);
   };
 
   const postUrl = () =>

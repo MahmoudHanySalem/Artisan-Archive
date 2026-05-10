@@ -57,6 +57,7 @@ Route::get('products/{product}', [ProductController::class, 'show']);
 Route::get('products/{product}/reviews', [ProductReviewController::class, 'index']);
 Route::get('artists/{username}', [ArtistProfileController::class, 'show']);
 Route::get('buyers/{username}', [BuyerProfileController::class, 'show']);
+Route::get('users/{username}/saved-posts', [PostController::class, 'savedPostsByUser']);
 Route::get('services', [ArtistServiceController::class, 'index']);
 Route::get('services/{service}', [ArtistServiceController::class, 'show']);
 Route::get('shipping/rates', [ShippingController::class, 'rates']);
@@ -67,6 +68,7 @@ Route::get('feed', [PostController::class, 'feed']);
 // Static segments MUST come before the {post} wildcard so Laravel doesn't
 // interpret /posts/liked or /posts/by-ids as a post slug.
 Route::get('posts/liked', [PostController::class, 'likedPosts'])->middleware('auth:sanctum');
+Route::get('posts/saved', [PostController::class, 'savedPosts'])->middleware('auth:sanctum');
 Route::get('posts/by-ids', [PostController::class, 'byIds']);
 Route::get('posts/{post}', [PostController::class, 'show']);
 Route::get('posts/{post}/comments', [PostCommentController::class, 'index']);
@@ -200,6 +202,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Likes
     Route::post('posts/{post}/like', [PostController::class, 'like']);
     Route::delete('posts/{post}/like', [PostController::class, 'unlike']);
+    Route::post('posts/{post}/save', [PostController::class, 'save']);
+    Route::delete('posts/{post}/save', [PostController::class, 'unsave']);
 
     // Comments
     Route::post('posts/{post}/comments', [PostCommentController::class, 'store']);

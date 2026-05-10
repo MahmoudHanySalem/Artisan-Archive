@@ -8,6 +8,7 @@ use App\Http\Requests\Post\UpdatePostRequest;
 use App\Models\Follow;
 use App\Models\Post;
 use App\Models\PostLike;
+use App\Models\SavedPost;
 use App\Models\User;
 use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
@@ -235,6 +236,68 @@ class PostController extends ApiController
         ]);
     }
 
+    public function save(Request $request, Post $post): JsonResponse
+    {
+        $userId = $request->user()->id;
+
+        SavedPost::firstOrCreate([
+            'user_id' => $userId,
+            'post_id' => $post->id,
+        ]);
+
+        return $this->success(['saved' => true]);
+    }
+
+    public function unsave(Request $request, Post $post): JsonResponse
+    {
+        $userId = $request->user()->id;
+
+        SavedPost::where('user_id', $userId)
+            ->where('post_id', $post->id)
+            ->delete();
+
+        return $this->success(['saved' => false]);
+    }
+
+    /**
+     * GET /api/v1/posts/saved — the authenticated user's saved posts.
+     */
+    public function savedPosts(Request $request): JsonResponse
+    {
+        $userId = $request->user()->id;
+
+        $posts = SavedPost::where('user_id', $userId)
+            ->with(['post.artist.artistProfile', 'post.linkedProduct.images'])
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn (SavedPost $sp) => $this->resource($sp->post, $userId));
+
+        return $this->success($posts);
+    }
+
+    /**
+     * GET /api/v1/users/{username}/saved-posts — a specific user's saved posts (public).
+     */
+    public function savedPostsByUser(string $username): JsonResponse
+    {
+        $user = User::where('username', $username)->first();
+
+        if (!$user) {
+            return $this->notFound('User not found.');
+        }
+
+        $viewerId = optional(auth('sanctum')->user())->id;
+
+        $posts = SavedPost::where('user_id', $user->id)
+            ->whereHas('post', fn ($q) => $q->where('status', 'published'))
+            ->with(['post.artist.artistProfile', 'post.linkedProduct.images'])
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn (SavedPost $sp) => $this->resource($sp->post, $viewerId));
+
+        return $this->success($posts);
+    }
+
     /**
      * GET /api/v1/posts/liked — published posts the authenticated user has liked,
      * ordered by like recency (most recently liked first).
@@ -416,6 +479,12 @@ class PostController extends ApiController
                 ->exists()
             : false;
 
+        $saved = $viewerId
+            ? SavedPost::where('user_id', $viewerId)
+                ->where('post_id', $post->id)
+                ->exists()
+            : false;
+
         $linked = $post->linkedProduct;
         $linkedThumb = $linked
             ? optional($linked->primaryImage())->url
@@ -437,6 +506,7 @@ class PostController extends ApiController
             'likes'     => (int) $post->likes_count,
             'comments'  => (int) ($post->comments_count ?? $post->comments_count),
             'liked'     => $liked,
+            'saved'     => $saved,
             'created_at' => optional($post->created_at)->toISOString(),
             'artist'    => $artist
                 ? [

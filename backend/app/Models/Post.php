@@ -53,6 +53,11 @@ class Post extends Model
         return $this->hasMany(PostLike::class);
     }
 
+    public function saves(): HasMany
+    {
+        return $this->hasMany(SavedPost::class);
+    }
+
     public function comments(): HasMany
     {
         return $this->hasMany(PostComment::class)->orderByDesc('created_at');

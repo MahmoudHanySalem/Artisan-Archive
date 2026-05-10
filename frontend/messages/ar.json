@@ -275,7 +275,9 @@
     "commissionsYouMightLike": "طلبات خاصة قد تعجبك",
     "limitedCommissions": "طلبات محدودة",
     "byMaster": "بيد {name}",
-    "exploreAllCommissions": "استكشف كل الطلبات الخاصة"
+    "exploreAllCommissions": "استكشف كل الطلبات الخاصة",
+    "selectGovernorate": "اختر محافظتك",
+    "deliveryEstimate": "{min}–{max} أيام عمل"
   },
   "checkout": {
     "title": "إتمام الشراء",

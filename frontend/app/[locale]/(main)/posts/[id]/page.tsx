@@ -13,10 +13,11 @@ import {
 } from 'lucide-react';
 
 import { toast } from 'sonner';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+import api from '@/lib/axios';
 import { useAuthStore } from '@/stores/authStore';
 import {
   usePost,
@@ -73,10 +74,7 @@ function MainColumn({
   const currentUser = useAuthStore((s) => s.user);
   const [liked, setLiked] = React.useState(post.liked);
   const [likes, setLikes] = React.useState(post.likes);
-  const [bookmarked, setBookmarked] = React.useState(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem(`post_saved_${post.id}`) === '1';
-  });
+  const [bookmarked, setBookmarked] = React.useState(post.saved);
   const [following, setFollowing] = React.useState(
     post.artist?.following ?? false,
   );
@@ -90,7 +88,8 @@ function MainColumn({
   React.useEffect(() => {
     setLiked(post.liked);
     setLikes(post.likes);
-  }, [post.liked, post.likes]);
+    setBookmarked(post.saved);
+  }, [post.liked, post.likes, post.saved]);
 
   const heroSrc =
     post.media_url ?? post.artist?.avatar ?? DEFAULT_AVATAR;
@@ -114,17 +113,28 @@ function MainColumn({
     toggleFollow.mutate(next, { onError: () => setFollowing(!next) });
   };
 
+  const toggleSave = useMutation({
+    mutationFn: async (save: boolean) => {
+      if (save) {
+        await api.post(`/posts/${post.id}/save`);
+      } else {
+        await api.delete(`/posts/${post.id}/save`);
+      }
+    },
+    onSuccess: (_data, save) => {
+      toast.success(save ? t('saved') : t('unsaved'));
+      qc.invalidateQueries({ queryKey: ['saved-posts'] });
+    },
+    onError: () => {
+      setBookmarked((prev) => !prev);
+      toast.error('Failed to save post');
+    },
+  });
+
   const handleBookmark = () => {
     const next = !bookmarked;
     setBookmarked(next);
-    if (next) {
-      localStorage.setItem(`post_saved_${post.id}`, '1');
-      toast.success(t('saved'));
-    } else {
-      localStorage.removeItem(`post_saved_${post.id}`);
-      toast(t('unsaved'));
-    }
-    qc.invalidateQueries({ queryKey: ['saved-posts'] });
+    toggleSave.mutate(next);
   };
 
   const handleShare = () => {
