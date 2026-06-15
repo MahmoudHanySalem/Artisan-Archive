@@ -22,8 +22,15 @@ import api from '@/lib/axios';
 import Container from '@/components/shared/Container';
 import EmptyState from '@/components/shared/EmptyState';
 import { cn } from '@/lib/utils';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { ApiError, ApiResponse } from '@/types/api';
-import type { ArtistService } from '@/types/models';
+import type { ArtistService, ShippingRate } from '@/types/models';
 
 const COMMISSION_RATE = 0.1;
 
@@ -49,6 +56,18 @@ export default function CartPage() {
   const suggestions = suggestedServices ?? [];
   const featured = suggestions[0];
   const minis = suggestions.slice(1, 3);
+
+  const { data: shippingRates = [] } = useQuery<ShippingRate[]>({
+    queryKey: ['shipping-rates'],
+    queryFn: async () => {
+      const { data } = await api.get('/shipping/rates');
+      return data.data;
+    },
+  });
+
+  const [selectedGovernorate, setSelectedGovernorate] = React.useState<string>('');
+  const selectedRate = shippingRates.find((r) => r.governorate === selectedGovernorate);
+  const shippingCost = selectedRate ? Number(selectedRate.cost) : 0;
 
   if (isLoading) {
     return (
@@ -107,7 +126,7 @@ export default function CartPage() {
       (sum, item) => sum + (item.product?.price ?? 0) * item.quantity,
       0
     );
-  const shipping = 0;
+  const shipping = shippingCost;
   const commission = Math.round(subtotal * COMMISSION_RATE);
   const total = subtotal + shipping + commission;
 
@@ -282,50 +301,50 @@ export default function CartPage() {
                   <span className="font-semibold text-ink">
                     {fmt(subtotal)} {t('common.currency')}
                   </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-ink-muted">
-                    {t('cart.shippingCourier')}
-                  </span>
-                  <span className="font-semibold text-ink">
-                    {shipping === 0
-                      ? t('cart.free')
-                      : `${fmt(shipping)} ${t('common.currency')}`}
-                  </span>
-                  <Select
-                    value={selectedGovernorate}
-                    onValueChange={(value) =>
-                      setSelectedGovernorate(value ?? '')
-                    }
-                  >
-                    <SelectTrigger className="h-10 bg-[#fbf2ee]">
-                      <SelectValue
-                        placeholder={t('cart.selectGovernorate')}
-                      />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-60">
-                      {shippingRates.map((r) => (
-                        <SelectItem key={r.governorate} value={r.governorate}>
-                          {locale === 'ar' ? r.governorate_ar : r.governorate}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] text-ink-muted">
-                      {selectedRate
-                        ? t('cart.deliveryEstimate', {
-                            min: selectedRate.delivery_days_min,
-                            max: selectedRate.delivery_days_max,
-                          })
-                        : ' '}
-                    </span>
-                    <span className="font-semibold text-ink">
-                      {selectedRate
-                        ? `${fmt(shippingCost)} ${t('common.currency')}`
-                        : '—'}
+                </div>                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-ink-muted whitespace-nowrap">
+                        {t('cart.shippingCourier')}
+                      </span>
+                      <Select
+                        value={selectedGovernorate}
+                        onValueChange={(value) =>
+                          setSelectedGovernorate(value ?? '')
+                        }
+                      >
+                        <SelectTrigger className="h-8 w-fit bg-[#fbf2ee] px-2 text-xs">
+                          <SelectValue
+                            placeholder={t('checkout.selectGovernorate')}
+                          />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-60">
+                          {shippingRates.map((r) => (
+                            <SelectItem key={r.governorate} value={r.governorate}>
+                              {locale === 'ar' ? r.governorate_ar : r.governorate}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <span className="font-semibold text-ink whitespace-nowrap">
+                      {!selectedRate
+                        ? '—'
+                        : shipping === 0
+                        ? t('cart.free')
+                        : `${fmt(shipping)} ${t('common.currency')}`}
                     </span>
                   </div>
+                  {selectedRate ? (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] text-ink-muted">
+                        {t('checkout.deliveryEstimate', {
+                          min: selectedRate.delivery_days_min,
+                          max: selectedRate.delivery_days_max,
+                        })}
+                      </span>
+                    </div>
+                  ) : null}
                 </div>
               </div>
 

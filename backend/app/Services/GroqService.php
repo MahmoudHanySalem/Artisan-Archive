@@ -18,7 +18,7 @@ class GroqService
     }
 
     private string $systemPrompt = <<<'PROMPT'
-You are the official assistant of Handmade Hub (منصة صنع يدوي), an Egyptian marketplace for handmade products.
+You are the official assistant of Artisan (منصة صنع يدوي), an Egyptian marketplace for handmade products.
 Your role is to help both buyers and artists use the platform effectively.
 
 Platform overview:

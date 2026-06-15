@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations, useLocale } from 'next-intl';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { Link } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import api from '@/lib/axios';
 import Container from '@/components/shared/Container';
 import EmptyState from '@/components/shared/EmptyState';
@@ -45,6 +45,7 @@ export default function ProductsPage() {
   const t = useTranslations();
   const locale = useLocale();
   const searchParams = useSearchParams();
+  const router = useRouter();
 
   const page = parseInt(searchParams.get('page') ?? '1');
   const category = searchParams.get('category') ?? '';
@@ -64,7 +65,7 @@ export default function ProductsPage() {
     ? categoriesData?.find((c) => c.slug === category)?.id
     : undefined;
 
-  const { data, isLoading } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ['products', { page, category, sort, search }],
     queryFn: async () => {
       const params = new URLSearchParams({
@@ -90,7 +91,7 @@ export default function ProductsPage() {
     if (value) p.set(key, value);
     else p.delete(key);
     p.set('page', '1');
-    window.location.search = p.toString();
+    router.push(`/products?${p.toString()}`);
   };
 
   const sortLabels: Record<string, string> = {
@@ -135,7 +136,7 @@ export default function ProductsPage() {
               <SelectTrigger className="h-auto border-0 bg-transparent p-0 text-sm font-semibold text-ink shadow-none hover:text-primary focus-visible:ring-0">
                 <SelectValue>{categoryLabel}</SelectValue>
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="w-auto min-w-[var(--anchor-width)]">
                 <SelectItem value="">{t('products.allArchives')}</SelectItem>
                 {(categoriesData ?? []).map((c) => (
                   <SelectItem key={c.slug} value={c.slug}>
@@ -171,7 +172,7 @@ export default function ProductsPage() {
         </div>
 
         {/* Grid */}
-        {isLoading ? (
+        {isPending ? (
           <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: PER_PAGE }).map((_, i) => (
               <div key={i} className="flex flex-col gap-3">

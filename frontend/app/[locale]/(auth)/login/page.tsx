@@ -52,7 +52,7 @@ export default function LoginPage() {
     }
   };
 
-  const googleLoginUrl = `${process.env.NEXT_PUBLIC_API_URL?.replace(
+  const googleLoginUrl = `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1').replace(
     '/api/v1',
     ''
   )}/auth/google/redirect`;

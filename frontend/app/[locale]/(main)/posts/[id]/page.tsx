@@ -25,6 +25,7 @@ import {
   type PostCommentDTO,
   type PostDTO,
 } from '@/hooks/usePosts';
+import { useAuthStore } from '@/stores/authStore';
 
 interface RouteParams {
   id: string;
@@ -76,6 +77,7 @@ function MainColumn({
     post.artist?.following ?? false,
   );
   const [draft, setDraft] = React.useState('');
+  const { user } = useAuthStore();
 
   const qc = useQueryClient();
   const toggleLike = useToggleLike(post.id);
@@ -325,7 +327,7 @@ function MainColumn({
         <div className="flex items-start gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={post.artist?.avatar ?? '/images/artist-profile/profile.png'}
+            src={user?.avatar ?? '/images/artist-profile/profile.png'}
             alt=""
             className="mt-1 size-9 shrink-0 rounded-full object-cover"
           />
@@ -366,7 +368,7 @@ function Sidebar({
 }) {
   const featured = post.featured_products ?? [];
   return (
-    <aside className="flex flex-col gap-6">
+    <aside className="flex flex-col gap-6 lg:sticky lg:top-24 lg:self-start">
       <section className="rounded-2xl border border-[rgba(221,192,185,0.4)] bg-white p-5 shadow-[0_1px_2px_rgba(30,27,25,0.04)]">
         <h2 className="mb-4 inline-flex items-center gap-2 font-(family-name:--font-display) text-[15px] font-bold text-ink">
           <Tag className="size-4 text-ink-muted" strokeWidth={1.75} aria-hidden />

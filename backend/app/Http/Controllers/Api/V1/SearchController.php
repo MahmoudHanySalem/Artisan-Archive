@@ -35,7 +35,14 @@ class SearchController extends ApiController
             ->where('status', 'active')
             ->where(function ($sub) use ($term) {
                 $sub->where('title', 'like', $term)
-                    ->orWhere('description', 'like', $term);
+                    ->orWhere('description', 'like', $term)
+                    ->orWhere('tags', 'like', $term)
+                    ->orWhereHas('category', function ($cat) use ($term) {
+                        $cat->where('name', 'like', $term);
+                    })
+                    ->orWhereHas('artist', function ($artist) use ($term) {
+                        $artist->where('name', 'like', $term);
+                    });
             })
             ->orderByDesc('sales_count')
             ->limit($limit)
@@ -82,7 +89,13 @@ class SearchController extends ApiController
             ->where('status', 'active')
             ->where(function ($sub) use ($term) {
                 $sub->where('title', 'like', $term)
-                    ->orWhere('description', 'like', $term);
+                    ->orWhere('description', 'like', $term)
+                    ->orWhereHas('category', function ($cat) use ($term) {
+                        $cat->where('name', 'like', $term);
+                    })
+                    ->orWhereHas('artist', function ($artist) use ($term) {
+                        $artist->where('name', 'like', $term);
+                    });
             })
             ->orderByDesc('total_orders')
             ->limit($limit)

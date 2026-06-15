@@ -37,7 +37,13 @@ class ArtistServiceController extends ApiController
             $q = $request->q;
             $query->where(function ($sub) use ($q) {
                 $sub->where('title', 'like', "%{$q}%")
-                    ->orWhere('description', 'like', "%{$q}%");
+                    ->orWhere('description', 'like', "%{$q}%")
+                    ->orWhereHas('category', function ($cat) use ($q) {
+                        $cat->where('name', 'like', "%{$q}%");
+                    })
+                    ->orWhereHas('artist', function ($artist) use ($q) {
+                        $artist->where('name', 'like', "%{$q}%");
+                    });
             });
         }
 

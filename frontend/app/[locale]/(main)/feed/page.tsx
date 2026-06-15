@@ -81,7 +81,7 @@ export default function FeedPage() {
           )}
         </div>
 
-        <aside className="flex flex-col gap-6">
+        <aside className="sticky top-24 flex h-fit flex-col gap-6 self-start">
           <CuratedArtisans />
           <TrendingTags />
         </aside>

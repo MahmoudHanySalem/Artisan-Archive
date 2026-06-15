@@ -22,7 +22,7 @@ class WithdrawalProcessedMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Withdrawal Request ' . ucfirst($this->data['status'] ?? 'Updated') . ' — Handmade Hub',
+            subject: 'Withdrawal Request ' . ucfirst($this->data['status'] ?? 'Updated') . ' — Artisan',
         );
     }
 
