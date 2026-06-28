@@ -16,6 +16,13 @@ import { useTranslations, useLocale } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Link } from '@/i18n/navigation';
 import { useCart } from '@/hooks/useCart';
 import api from '@/lib/axios';
@@ -34,12 +41,34 @@ import type { ArtistService, ShippingRate } from '@/types/models';
 
 const COMMISSION_RATE = 0.1;
 
+interface ShippingRate {
+  governorate: string;
+  governorate_ar: string;
+  cost: number;
+  delivery_days_min: number;
+  delivery_days_max: number;
+}
+
 export default function CartPage() {
   const t = useTranslations();
   const locale = useLocale();
   const { cart, isLoading, updateItem, removeItem } = useCart();
   const items = cart?.items ?? [];
 
+  const [selectedGovernorate, setSelectedGovernorate] = React.useState('');
+  const { data: shippingRates = [] } = useQuery<ShippingRate[]>({
+    queryKey: ['shipping-rates'],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<ShippingRate[]>>(
+        '/shipping/rates'
+      );
+      return data.data;
+    },
+    staleTime: 30 * 60 * 1000,
+  });
+  const selectedRate =
+    shippingRates.find((r) => r.governorate === selectedGovernorate) ?? null;
+  const shippingCost = selectedRate?.cost ?? 0;
   const nf = locale === 'ar' ? 'ar-EG' : 'en-US';
   const fmt = (n: number) => n.toLocaleString(nf);
 
@@ -128,7 +157,7 @@ export default function CartPage() {
     );
   const shipping = shippingCost;
   const commission = Math.round(subtotal * COMMISSION_RATE);
-  const total = subtotal + shipping + commission;
+  const total = subtotal + shippingCost + commission;
 
   return (
     <Container>

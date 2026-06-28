@@ -14,14 +14,15 @@ import {
   Heart,
   BadgeCheck,
   Package,
+
 } from 'lucide-react';
 
 import { Link } from '@/i18n/navigation';
 import api from '@/lib/axios';
 import Container from '@/components/shared/Container';
-import { FeedPostCard } from '@/components/shared/FeedPostCard';
-import type { PostDTO } from '@/hooks/usePosts';
+import { useUserSavedPosts, type PostDTO } from '@/hooks/usePosts';
 import { cn } from '@/lib/utils';
+import { FeedPostCard } from '@/components/shared/FeedPostCard';
 import type { ApiResponse } from '@/types/api';
 
 type Tab = 'products' | 'services' | 'posts' | 'reviews';
@@ -134,6 +135,8 @@ export default function BuyerProfilePage({
     },
   });
 
+  const { data: savedPosts = [] } = useUserSavedPosts(username);
+
   const nf = locale === 'ar' ? 'ar-EG' : 'en-US';
   const monthFmt = new Intl.DateTimeFormat(nf, { year: 'numeric', month: 'short' });
   const fullDateFmt = new Intl.DateTimeFormat(nf, {
@@ -195,8 +198,8 @@ export default function BuyerProfilePage({
     },
     {
       key: 'posts',
-      label: t('buyerProfile.favoritePosts'),
-      count: data.stats.favorite_posts ?? 0,
+      label: t('favorites.savedTab'),
+      count: savedPosts.length,
     },
     {
       key: 'reviews',
@@ -328,11 +331,11 @@ export default function BuyerProfilePage({
         ) : null}
 
         {activeTab === 'posts' ? (
-          (data.favorite_posts ?? []).length === 0 ? (
-            <EmptyBox text={t('buyerProfile.noPosts')} />
+          savedPosts.length === 0 ? (
+            <EmptyBox text={t('favorites.emptySavedBody')} />
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-              {(data.favorite_posts ?? []).map((p) => (
+              {savedPosts.map((p) => (
                 <FeedPostCard key={p.id} post={p} compact />
               ))}
             </div>
@@ -491,15 +494,13 @@ function ServiceCard({
         {service.artist ? (
           <div className="flex items-center gap-2 text-[12px]">
             <div className="relative size-5 overflow-hidden rounded-full bg-[#fbf2ee]">
-              {service.artist.avatar ? (
-                <Image
-                  src={service.artist.avatar}
-                  alt={service.artist.name}
-                  fill
-                  className="object-cover"
-                  sizes="20px"
-                />
-              ) : null}
+              <Image
+                src={service.artist.avatar ?? '/images/artist-profile/profile.png'}
+                alt={service.artist.name}
+                fill
+                className="object-cover"
+                sizes="20px"
+              />
             </div>
             <span className="text-ink-muted">
               {t('buyerProfile.byArtistLower', { name: service.artist.name })}

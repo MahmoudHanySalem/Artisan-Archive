@@ -13,10 +13,12 @@ import {
 } from 'lucide-react';
 
 import { toast } from 'sonner';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+import api from '@/lib/axios';
+import { useAuthStore } from '@/stores/authStore';
 import {
   usePost,
   usePostComment,
@@ -67,12 +69,10 @@ function MainColumn({
   post: PostDTO;
   t: ReturnType<typeof useTranslations>;
 }) {
+  const currentUser = useAuthStore((s) => s.user);
   const [liked, setLiked] = React.useState(post.liked);
   const [likes, setLikes] = React.useState(post.likes);
-  const [bookmarked, setBookmarked] = React.useState(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem(`post_saved_${post.id}`) === '1';
-  });
+  const [bookmarked, setBookmarked] = React.useState(post.saved);
   const [following, setFollowing] = React.useState(
     post.artist?.following ?? false,
   );
@@ -87,10 +87,11 @@ function MainColumn({
   React.useEffect(() => {
     setLiked(post.liked);
     setLikes(post.likes);
-  }, [post.liked, post.likes]);
+    setBookmarked(post.saved);
+  }, [post.liked, post.likes, post.saved]);
 
   const heroSrc =
-    post.media_url ?? post.artist?.avatar ?? '/images/artist-profile/profile.png';
+    post.media_url ?? post.artist?.avatar ?? DEFAULT_AVATAR;
 
   const handleLike = () => {
     const next = !liked;
@@ -111,17 +112,28 @@ function MainColumn({
     toggleFollow.mutate(next, { onError: () => setFollowing(!next) });
   };
 
+  const toggleSave = useMutation({
+    mutationFn: async (save: boolean) => {
+      if (save) {
+        await api.post(`/posts/${post.id}/save`);
+      } else {
+        await api.delete(`/posts/${post.id}/save`);
+      }
+    },
+    onSuccess: (_data, save) => {
+      toast.success(save ? t('saved') : t('unsaved'));
+      qc.invalidateQueries({ queryKey: ['saved-posts'] });
+    },
+    onError: () => {
+      setBookmarked((prev) => !prev);
+      toast.error('Failed to save post');
+    },
+  });
+
   const handleBookmark = () => {
     const next = !bookmarked;
     setBookmarked(next);
-    if (next) {
-      localStorage.setItem(`post_saved_${post.id}`, '1');
-      toast.success(t('saved'));
-    } else {
-      localStorage.removeItem(`post_saved_${post.id}`);
-      toast(t('unsaved'));
-    }
-    qc.invalidateQueries({ queryKey: ['saved-posts'] });
+    toggleSave.mutate(next);
   };
 
   const handleShare = () => {
@@ -160,7 +172,7 @@ function MainColumn({
             <div className="flex min-w-0 items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={post.artist.avatar ?? '/images/artist-profile/profile.png'}
+                src={post.artist.avatar ?? DEFAULT_AVATAR}
                 alt={post.artist.name}
                 className="size-10 shrink-0 rounded-full object-cover"
               />
@@ -298,9 +310,7 @@ function MainColumn({
             {post.title}
           </h1>
         ) : null}
-        <p className="text-[14px] leading-relaxed text-ink-muted">
-          {post.caption}
-        </p>
+        <ExpandableCaption caption={post.caption} t={t} />
       </div>
 
       {/* Tags */}
@@ -355,6 +365,36 @@ function MainColumn({
           <Comment key={c.id} c={c} t={t} />
         ))}
       </section>
+    </div>
+  );
+}
+
+function ExpandableCaption({
+  caption,
+  t,
+}: {
+  caption: string;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const [expanded, setExpanded] = React.useState(false);
+  const overflows = caption.length > CAPTION_PREVIEW_LIMIT;
+  const visible =
+    expanded || !overflows ? caption : `${caption.slice(0, CAPTION_PREVIEW_LIMIT)}...`;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="whitespace-pre-wrap text-[14px] leading-relaxed text-ink-muted">
+        {visible}
+      </p>
+      {overflows ? (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className="self-start text-[13px] font-bold text-primary transition-colors hover:text-[#7a3220]"
+        >
+          {expanded ? t('viewLess') : t('viewMore')}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -431,7 +471,7 @@ function Comment({
     <div className="flex items-start gap-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={c.user?.avatar ?? '/images/artist-profile/profile.png'}
+        src={c.user?.avatar ?? DEFAULT_AVATAR}
         alt={c.user?.name ?? ''}
         className="mt-1 size-9 shrink-0 rounded-full object-cover"
       />

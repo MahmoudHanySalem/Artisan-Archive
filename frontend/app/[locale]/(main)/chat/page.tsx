@@ -287,7 +287,7 @@ export default function ChatPage() {
                   </span>
                 ) : null}
               </div>
-              {activeConv && user?.id === activeConv.buyer_id ? (
+              {activeConv && user?.id === activeConv.artist_id ? (
                 <Link
                   href={`/commissions/new?artist=${other.id}`}
                   className={cn(

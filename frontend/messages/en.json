@@ -275,7 +275,9 @@
     "commissionsYouMightLike": "Commissions You Might Like",
     "limitedCommissions": "Limited Commissions",
     "byMaster": "by {name}",
-    "exploreAllCommissions": "Explore All Commissions"
+    "exploreAllCommissions": "Explore All Commissions",
+    "selectGovernorate": "Select your governorate",
+    "deliveryEstimate": "{min}–{max} business days"
   },
   "checkout": {
     "title": "Checkout",
@@ -967,6 +969,8 @@
       "mediaPrompt": "Drag and drop images or videos here",
       "mediaHint": "Support for JPG, PNG, MP4 (Max 100MB)",
       "browseFiles": "Browse Files",
+      "titleLabel": "Title",
+      "titlePlaceholder": "Give your post a short, evocative title...",
       "storytellingLabel": "Storytelling",
       "storytellingPlaceholder": "Share the inspiration behind this piece...",
       "categoryLabel": "Category",
@@ -992,6 +996,8 @@
       "mediaPrompt": "Drag and drop images or videos here",
       "mediaHint": "Support for JPG, PNG, MP4 (Max 100MB)",
       "browseFiles": "Browse Files",
+      "titleLabel": "Title",
+      "titlePlaceholder": "Give your post a short, evocative title...",
       "storytellingLabel": "Storytelling",
       "storytellingPlaceholder": "Share the inspiration behind this piece...",
       "categoryLabel": "Category",
@@ -1025,6 +1031,13 @@
     "deleted": {
       "title": "Post Deleted",
       "body": "Your artisan update has been permanently removed from the archive."
+    },
+    "picker": {
+      "placeholder": "Search your products & services...",
+      "products": "Products",
+      "services": "Services",
+      "noItems": "No items found",
+      "loading": "Loading..."
     }
   },
   "feed": {
@@ -1085,7 +1098,9 @@
     "reply": "Reply",
     "featured": "Featured in this post",
     "viewCollection": "View Artist's Full Collection",
-    "noFeatured": "This artist hasn't featured any products yet."
+    "noFeatured": "This artist hasn't featured any products yet.",
+    "viewMore": "View more",
+    "viewLess": "View less"
   },
   "myPosts": {
     "title": "My Posts",

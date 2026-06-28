@@ -4,15 +4,17 @@ import * as React from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ArrowRight, Check, Hash, Tag, UploadCloud, X } from 'lucide-react';
+import { ArrowRight, Check, Hash, UploadCloud, X } from 'lucide-react';
 
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { StoreItemPicker, type LinkedItem } from '@/components/shared/StoreItemPicker';
 import { useCreatePost } from '@/hooks/usePosts';
 import type { ApiError } from '@/types/api';
 
-const MAX_CAPTION = 1000;
+const MAX_CAPTION = 20000;
+const MAX_TITLE = 120;
 
 type PostCategory = 'finished_work' | 'work_in_progress' | 'educational';
 
@@ -31,11 +33,12 @@ export default function NewPostPage() {
 
   const [files, setFiles] = React.useState<File[]>([]);
   const [dragActive, setDragActive] = React.useState(false);
+  const [title, setTitle] = React.useState('');
   const [caption, setCaption] = React.useState('');
   const [category, setCategory] = React.useState<PostCategory>('finished_work');
   const [tags, setTags] = React.useState<string[]>([]);
   const [tagInput, setTagInput] = React.useState('');
-  const [storeItem, setStoreItem] = React.useState('');
+  const [linkedItem, setLinkedItem] = React.useState<LinkedItem | null>(null);
   const [published, setPublished] = React.useState(false);
   const [createdId, setCreatedId] = React.useState<number | null>(null);
 
@@ -74,12 +77,12 @@ export default function NewPostPage() {
     createPost.mutate(
       {
         caption: caption.trim(),
+        title: title.trim() || undefined,
         category,
         status,
         hashtags: finalTags,
         media: files,
-        // storeItem is currently a free-text product title — when we wire a
-        // product picker, parse it to a real id and pass it here instead.
+        linked_product_id: linkedItem?.id ?? null,
       },
       {
         onSuccess: (post) => {
@@ -220,6 +223,29 @@ export default function NewPostPage() {
           ) : null}
         </div>
 
+        {/* Title ----------------------------------------------------- */}
+        <div className="mb-7">
+          <p className="mb-3 text-[14px] font-semibold text-ink">
+            {t('titleLabel')}
+          </p>
+          <div className="relative">
+            <input
+              type="text"
+              maxLength={MAX_TITLE}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={t('titlePlaceholder')}
+              className="h-12 w-full rounded-md border border-transparent bg-[#fbf2ee]/70 px-4 pe-16 text-[14px] text-ink outline-none transition-colors placeholder:text-ink-muted/80 focus-visible:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/40"
+            />
+            <span
+              className="pointer-events-none absolute top-1/2 -translate-y-1/2 end-4 text-[12px] text-ink-muted"
+              aria-live="polite"
+            >
+              {title.length} / {MAX_TITLE}
+            </span>
+          </div>
+        </div>
+
         {/* Storytelling ---------------------------------------------- */}
         <div className="mb-7">
           <p className="mb-3 text-[14px] font-semibold text-ink">
@@ -327,20 +353,7 @@ export default function NewPostPage() {
           <p className="mb-3 text-[14px] font-semibold text-ink">
             {t('storeItemLabel')}
           </p>
-          <div className="relative">
-            <Tag
-              className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
-              strokeWidth={1.75}
-              aria-hidden
-            />
-            <input
-              type="text"
-              value={storeItem}
-              onChange={(e) => setStoreItem(e.target.value)}
-              placeholder={t('storeItemPlaceholder')}
-              className="h-12 w-full rounded-md border border-transparent bg-[#fbf2ee]/70 ps-11 pe-4 text-[14px] text-ink outline-none transition-colors placeholder:text-ink-muted/80 focus-visible:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/40"
-            />
-          </div>
+          <StoreItemPicker value={linkedItem} onChange={setLinkedItem} />
           <p className="mt-2 text-[12.5px] text-ink-muted">
             {t('storeItemHint')}
           </p>

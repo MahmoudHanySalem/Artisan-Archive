@@ -15,10 +15,11 @@ import {
 } from 'lucide-react';
 
 import { toast } from 'sonner';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { Link, useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+import api from '@/lib/axios';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,6 +30,8 @@ import { useToggleLike, useToggleFollow, type PostDTO } from '@/hooks/usePosts';
 
 export type FeedPost = PostDTO;
 export type FeedPostBadge = NonNullable<PostDTO['badge']>;
+
+const FEED_CAPTION_LIMIT = 1000;
 
 export function FeedPostCard({
   post,
@@ -45,10 +48,7 @@ export function FeedPostCard({
   const qc = useQueryClient();
   const [liked, setLiked] = React.useState(post.liked);
   const [likes, setLikes] = React.useState(post.likes);
-  const [bookmarked, setBookmarked] = React.useState(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem(`post_saved_${post.id}`) === '1';
-  });
+  const [bookmarked, setBookmarked] = React.useState(post.saved);
   const [following, setFollowing] = React.useState(post.artist?.following ?? false);
   const toggleLike = useToggleLike(post.id);
   const toggleFollow = useToggleFollow(post.artist?.username ?? '');
@@ -56,8 +56,9 @@ export function FeedPostCard({
   React.useEffect(() => {
     setLiked(post.liked);
     setLikes(post.likes);
+    setBookmarked(post.saved);
     setFollowing(post.artist?.following ?? false);
-  }, [post.liked, post.likes, post.artist?.following]);
+  }, [post.liked, post.likes, post.saved, post.artist?.following]);
 
   const handleLike = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -80,19 +81,30 @@ export function FeedPostCard({
     router.push(`/posts/${post.id}#comments`);
   };
 
+  const toggleSave = useMutation({
+    mutationFn: async (save: boolean) => {
+      if (save) {
+        await api.post(`/posts/${post.id}/save`);
+      } else {
+        await api.delete(`/posts/${post.id}/save`);
+      }
+    },
+    onSuccess: (_data, save) => {
+      toast.success(save ? t('saved') : t('unsaved'));
+      qc.invalidateQueries({ queryKey: ['saved-posts'] });
+    },
+    onError: () => {
+      setBookmarked((prev) => !prev);
+      toast.error('Failed to save post');
+    },
+  });
+
   const handleBookmark = (e: React.MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
     const next = !bookmarked;
     setBookmarked(next);
-    if (next) {
-      localStorage.setItem(`post_saved_${post.id}`, '1');
-      toast.success(t('saved'));
-    } else {
-      localStorage.removeItem(`post_saved_${post.id}`);
-      toast(t('unsaved'));
-    }
-    qc.invalidateQueries({ queryKey: ['saved-posts'] });
+    toggleSave.mutate(next);
   };
 
   const postUrl = () =>
@@ -229,11 +241,13 @@ export function FeedPostCard({
       {/* Caption ----------------------------------------------- */}
       <p
         className={cn(
-          'pointer-events-none relative leading-relaxed text-ink',
+          'pointer-events-none relative whitespace-pre-wrap leading-relaxed text-ink',
           compact ? 'px-4 pt-2 pb-3 text-[13px]' : 'px-6 pt-3 pb-4 text-[14px]',
         )}
       >
-        {post.caption}
+        {post.caption.length > FEED_CAPTION_LIMIT
+          ? `${post.caption.slice(0, FEED_CAPTION_LIMIT)}...`
+          : post.caption}
       </p>
 
       {/* Media -------------------------------------------------- */}
@@ -338,7 +352,11 @@ function ProductOverlay({
   product: NonNullable<PostDTO['product']>;
 }) {
   return (
-    <div className="absolute bottom-3 start-3 flex items-center gap-3 rounded-lg bg-white/95 p-2 pe-4 shadow-[0_4px_14px_rgba(30,27,25,0.12)] backdrop-blur-sm">
+    <Link
+      href={`/products/${product.id}`}
+      onClick={(e) => e.stopPropagation()}
+      className="pointer-events-auto absolute bottom-3 inset-s-3 z-10 flex items-center gap-3 rounded-lg bg-white/95 p-2 pe-4 shadow-[0_4px_14px_rgba(30,27,25,0.12)] backdrop-blur-sm transition-opacity hover:opacity-90"
+    >
       {product.thumb ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -357,7 +375,7 @@ function ProductOverlay({
           {product.status}
         </span>
       </div>
-    </div>
+    </Link>
   );
 }
 

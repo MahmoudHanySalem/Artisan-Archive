@@ -124,6 +124,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(Post::class, 'artist_id');
     }
 
+    public function savedPosts(): HasMany
+    {
+        return $this->hasMany(SavedPost::class);
+    }
+
     public function followers(): HasMany
     {
         return $this->hasMany(Follow::class, 'following_id');

@@ -275,7 +275,9 @@
     "commissionsYouMightLike": "طلبات خاصة قد تعجبك",
     "limitedCommissions": "طلبات محدودة",
     "byMaster": "بيد {name}",
-    "exploreAllCommissions": "استكشف كل الطلبات الخاصة"
+    "exploreAllCommissions": "استكشف كل الطلبات الخاصة",
+    "selectGovernorate": "اختر محافظتك",
+    "deliveryEstimate": "{min}–{max} أيام عمل"
   },
   "checkout": {
     "title": "إتمام الشراء",
@@ -963,6 +965,8 @@
       "mediaPrompt": "اسحب وأفلت الصور أو الفيديوهات هنا",
       "mediaHint": "يدعم JPG وPNG وMP4 (حتى 100 ميجابايت)",
       "browseFiles": "تصفح الملفات",
+      "titleLabel": "العنوان",
+      "titlePlaceholder": "اختر عنواناً قصيراً ومعبّراً للمنشور...",
       "storytellingLabel": "السرد",
       "storytellingPlaceholder": "شارك الإلهام وراء هذه القطعة...",
       "categoryLabel": "التصنيف",
@@ -988,6 +992,8 @@
       "mediaPrompt": "اسحب وأفلت الصور أو الفيديوهات هنا",
       "mediaHint": "يدعم JPG وPNG وMP4 (حتى 100 ميجابايت)",
       "browseFiles": "تصفح الملفات",
+      "titleLabel": "العنوان",
+      "titlePlaceholder": "اختر عنواناً قصيراً ومعبّراً للمنشور...",
       "storytellingLabel": "السرد",
       "storytellingPlaceholder": "شارك الإلهام وراء هذه القطعة...",
       "categoryLabel": "التصنيف",
@@ -1021,6 +1027,13 @@
     "deleted": {
       "title": "تم حذف المنشور",
       "body": "تمت إزالة تحديثك الحرفي نهائياً من الأرشيف."
+    },
+    "picker": {
+      "placeholder": "ابحث في منتجاتك وخدماتك...",
+      "products": "المنتجات",
+      "services": "الخدمات",
+      "noItems": "لا توجد عناصر",
+      "loading": "جارٍ التحميل..."
     }
   },
   "feed": {
@@ -1081,7 +1094,9 @@
     "reply": "ردّ",
     "featured": "مميّز في هذا المنشور",
     "viewCollection": "عرض كل أعمال الفنان",
-    "noFeatured": "لم يميّز هذا الفنان أي منتجات بعد."
+    "noFeatured": "لم يميّز هذا الفنان أي منتجات بعد.",
+    "viewMore": "عرض المزيد",
+    "viewLess": "عرض أقل"
   },
   "myPosts": {
     "title": "منشوراتي",

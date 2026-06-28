@@ -8,6 +8,7 @@ import {
 
 import api from '@/lib/axios';
 import type { ApiResponse } from '@/types/api';
+import type { Product, ArtistService } from '@/types/models';
 
 /* ====================================================================
  * API DTOs (mirrors PostController::resource on the backend)
@@ -54,6 +55,7 @@ export interface PostDTO {
   likes: number;
   comments: number;
   liked: boolean;
+  saved: boolean;
   created_at: string;
   artist: PostArtistDTO | null;
   product: PostLinkedProductDTO | null;
@@ -149,27 +151,28 @@ export function useLikedPosts() {
 }
 
 /**
- * Posts the user has bookmarked locally (the bookmark icon writes
- * `post_saved_<id>=1` to localStorage). Reads those IDs and hydrates them
- * via the public /posts/by-ids endpoint.
+ * Posts the authenticated user has saved/bookmarked on the server.
  */
 export function useSavedPosts() {
   return useQuery({
     queryKey: ['saved-posts'],
     queryFn: async () => {
-      if (typeof window === 'undefined') return [];
-      const ids: number[] = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('post_saved_')) {
-          const id = Number(key.slice('post_saved_'.length));
-          if (id) ids.push(id);
-        }
-      }
-      if (ids.length === 0) return [];
-      const { data } = await api.get<ApiResponse<PostDTO[]>>('/posts/by-ids', {
-        params: { ids: ids.join(',') },
-      });
+      const { data } = await api.get<ApiResponse<PostDTO[]>>('/posts/saved');
+      return data.data;
+    },
+  });
+}
+
+/**
+ * Saved/bookmarked posts for a specific user by username.
+ */
+export function useUserSavedPosts(username: string) {
+  return useQuery({
+    queryKey: ['user-saved-posts', username],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<PostDTO[]>>(
+        `/users/${username}/saved-posts`
+      );
       return data.data;
     },
   });
@@ -308,6 +311,28 @@ export function useUpdatePost(postId: number) {
       qc.invalidateQueries({ queryKey: ['post', postId] });
       qc.invalidateQueries({ queryKey: ['artist-posts'] });
     },
+  });
+}
+
+export function useMyProducts() {
+  return useQuery({
+    queryKey: ['my-products'],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<Product[]>>('/artist/products');
+      return data.data;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useMyServices() {
+  return useQuery({
+    queryKey: ['my-services'],
+    queryFn: async () => {
+      const { data } = await api.get<ApiResponse<ArtistService[]>>('/artist/services');
+      return data.data;
+    },
+    staleTime: 5 * 60 * 1000,
   });
 }
 

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import {
   ShoppingBag,
   Bell,
@@ -94,7 +95,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-[6px]">
-      <nav className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:h-20 sm:gap-6 sm:px-8">
+      <nav className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 sm:h-20 sm:gap-6">
         {/* Brand */}
         <Link
           href="/"
