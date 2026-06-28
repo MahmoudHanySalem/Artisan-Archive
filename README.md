@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/app/favicon.ico" alt="Artisan Archive" width="80" />
+  <img src="frontend/public/images/brand/logo.jpeg" alt="Artisan Archive" width="80" />
 </p>
 <h1 align="center">The Artisan Archive</h1>
 
