@@ -98,9 +98,10 @@ export default function Navbar() {
         {/* Brand */}
         <Link
           href="/"
-          className="shrink-0 font-(family-name:--font-display) text-lg font-extrabold uppercase tracking-[0.02em] text-primary sm:text-2xl"
+          className="shrink-0 flex items-center gap-2 font-(family-name:--font-display) text-lg font-extrabold uppercase tracking-[0.02em] text-primary sm:text-2xl"
         >
-          Artisan
+          <img src="/images/brand/logo.ico" alt="Artisan Logo" className="size-10 sm:size-12 object-contain" />
+          <span>Artisan</span>
         </Link>
 
         {/* Desktop nav */}
@@ -304,9 +305,10 @@ export default function Navbar() {
                 <Link
                   href="/"
                   onClick={() => setMobileOpen(false)}
-                  className="font-(family-name:--font-display) text-xl font-extrabold uppercase text-primary"
+                  className="flex items-center gap-2 font-(family-name:--font-display) text-xl font-extrabold uppercase text-primary"
                 >
-                  HandMadeHub
+                  <img src="/images/brand/logo.ico" alt="Artisan Logo" className="size-12 object-contain" />
+                  <span>Artisan</span>
                 </Link>
               </div>
 

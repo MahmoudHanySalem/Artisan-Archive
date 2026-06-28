@@ -29,7 +29,7 @@ const tajawal = Tajawal({
 });
 
 export const metadata: Metadata = {
-  title: 'HandmadeHub — The Artisanal Archive',
+  title: 'The Artisan Archive',
   description: 'منصة للمنتجات اليدوية المصرية — تسوق، كلّف، تواصل مع الحرفيين',
 };
 
